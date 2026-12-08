@@ -785,6 +785,7 @@
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="btn btn-primary btn-sm" onclick="openSlotModal()">+ 자습·일정 추가</button>
+          <button class="btn btn-soft btn-sm" onclick="exportTimetableImage()">🖼️ 전체 이미지 저장</button>
           <button class="btn btn-sm" onclick="openVerModal('new')">+ 새 버전</button>
           <button class="btn btn-sm" onclick="duplicateVersion()">복제</button>
           <button class="btn btn-sm" onclick="openVerModal('rename')">이름</button>
@@ -1073,6 +1074,177 @@ function courseToBlock(c) {
     color: SUBJ_COLOR[c.subject] || "slate",
     isAcademy: true
   };
+}
+
+
+function exportTimetableImage() {
+  const ver = getActiveVersion();
+  const blocks = ver.blocks || [];
+  let minH = 8, maxH = 22.5;
+  blocks.forEach(b => {
+    const sh = parseInt(b.start.split(":")[0], 10) + (b.start.endsWith("30") ? 0.5 : 0);
+    const eh = parseInt(b.end.split(":")[0], 10) + (b.end.endsWith("30") ? 0.5 : 0);
+    if (sh < minH) minH = Math.floor(sh);
+    if (eh > maxH) maxH = Math.ceil(eh * 2) / 2;
+  });
+  const totalSlots = Math.round((maxH - minH) * 2);
+  const W = 1800;
+  const pad = 40;
+  const hx = pad + 40, hy = pad + 34;
+  const headH = 56, slotH = 50;
+  const gy = hy + 115;
+  const H = gy + headH + totalSlots * slotH + pad + 40;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  function roundRect(x, y, w, h, r, fill, stroke, lw) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+  }
+
+  ctx.fillStyle = "#f6f7fb";
+  ctx.fillRect(0, 0, W, H);
+  roundRect(pad, pad, W - pad * 2, H - pad * 2, 28, "#ffffff", "#e2e6f0", 2);
+
+  const fontFam = "'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+  ctx.fillStyle = "#0f172a";
+  ctx.font = `800 38px ${fontFam}`;
+  ctx.fillText(document.title || "주간 시간표", hx, hy + 36);
+
+  const mins = blocks.reduce((acc, b) => acc + toMin(b.end) - toMin(b.start), 0);
+  const hrs = (mins / 60).toFixed(1).replace(/\.0$/, "");
+  ctx.fillStyle = "#64748b";
+  ctx.font = `500 22px ${fontFam}`;
+  const minLabel = `${String(Math.floor(minH)).padStart(2, "0")}:00`;
+  const maxLabel = `${String(Math.floor(maxH)).padStart(2, "0")}:${maxH % 1 ? "30" : "00"}`;
+  ctx.fillText(`월 ~ 일  ·  ${minLabel} ~ ${maxLabel}  (총 ${blocks.length}개 · 주간 ${hrs}시간)`, hx, hy + 78);
+
+  const badgeText = ver.name || "시간표";
+  ctx.font = `700 22px ${fontFam}`;
+  const btw = Math.max(140, ctx.measureText(badgeText).width + 48);
+  const bx = W - pad - 40 - btw, by = hy + 12;
+  roundRect(bx, by, btw, 48, 24, "#eef2ff", null);
+  ctx.fillStyle = "#4338ca";
+  ctx.textAlign = "center";
+  ctx.fillText(badgeText, bx + btw / 2, by + 32);
+  ctx.textAlign = "left";
+
+  const gx = hx, gw = W - hx * 2, timeW = 100, colW = (gw - timeW) / 7;
+  ctx.fillStyle = "#f1f5f9";
+  ctx.fillRect(gx, gy, gw, headH);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(gx, gy + headH, timeW, totalSlots * slotH);
+
+  ctx.font = `800 24px ${fontFam}`;
+  ctx.fillStyle = "#64748b";
+  ctx.textAlign = "center";
+  ctx.fillText("시간", gx + timeW / 2, gy + 36);
+  DAYS.forEach((d, i) => {
+    const cx = gx + timeW + i * colW;
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx, gy); ctx.lineTo(cx, gy + headH + totalSlots * slotH); ctx.stroke();
+    ctx.fillStyle = "#1e293b";
+    ctx.fillText(d, cx + colW / 2, gy + 36);
+  });
+  ctx.textAlign = "left";
+
+  for (let s = 0; s <= totalSlots; s++) {
+    const y = gy + headH + s * slotH;
+    const isHour = (s % 2 === 0);
+    ctx.strokeStyle = isHour ? "#cbd5e1" : "#e2e8f0";
+    ctx.lineWidth = isHour ? 2 : 1;
+    ctx.setLineDash(isHour ? [] : [8, 6]);
+    ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx + gw, y); ctx.stroke();
+    ctx.setLineDash([]);
+    if (isHour && s < totalSlots) {
+      const hh = minH + s / 2;
+      ctx.fillStyle = "#475569";
+      ctx.font = `700 19px ${fontFam}`;
+      ctx.fillText(`${String(hh).padStart(2, "0")}:00`, gx + 20, y + 26);
+    }
+  }
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(gx, gy, gw, headH + totalSlots * slotH);
+
+  const PAL = {
+    blue: ["#dbeafe", "#1e40af", "#3b82f6"],
+    rose: ["#ffe4e6", "#9f1239", "#f43f5e"],
+    emerald: ["#d1fae5", "#065f46", "#10b981"],
+    amber: ["#fef3c7", "#92400e", "#f59e0b"],
+    violet: ["#ede9fe", "#5b21b6", "#8b5cf6"],
+    cyan: ["#cffafe", "#155e75", "#06b6d4"],
+    orange: ["#ffedd5", "#9a3412", "#f97316"],
+    pink: ["#fce7f3", "#9d174d", "#ec4899"],
+    indigo: ["#e0e7ff", "#3730a3", "#6366f1"],
+    slate: ["#e2e8f0", "#334155", "#64748b"]
+  };
+
+  function wrapLines(text, maxW) {
+    const out = [];
+    let cur = "";
+    for (const ch of text) {
+      if (ctx.measureText(cur + ch).width <= maxW) cur += ch;
+      else { if (cur) out.push(cur); cur = ch; }
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  blocks.forEach(b => {
+    const s0 = (toMin(b.start) - minH * 60) / 30;
+    const s1 = (toMin(b.end) - minH * 60) / 30;
+    const x0 = gx + timeW + b.day * colW + 5;
+    const w = colW - 10;
+    const y0 = gy + headH + s0 * slotH + 4;
+    const h = Math.max(30, (s1 - s0) * slotH - 8);
+    const [bg, fg, bd] = PAL[b.color] || PAL.blue;
+    roundRect(x0, y0, w, h, 12, bg, null);
+    ctx.fillStyle = bd;
+    ctx.fillRect(x0, y0 + 6, 7, h - 12);
+
+    const tx = x0 + 16, maxTW = w - 24;
+    let ty = y0 + 24;
+    ctx.fillStyle = fg;
+    ctx.font = `700 17px ${fontFam}`;
+    ctx.fillText(`${b.start}~${b.end}`, tx, ty);
+    ty += 26;
+    ctx.font = `800 20px ${fontFam}`;
+    wrapLines(b.title || "", maxTW).forEach(line => {
+      if (ty <= y0 + h - 8) { ctx.fillText(line, tx, ty); ty += 26; }
+    });
+    if (b.sub) {
+      ty += 2;
+      ctx.font = `500 16px ${fontFam}`;
+      wrapLines(b.sub, maxTW).forEach(line => {
+        if (ty <= y0 + h - 6) { ctx.fillText(line, tx, ty); ty += 21; }
+      });
+    }
+  });
+
+  canvas.toBlob(blob => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(ver.name || "시간표").replace(/\s+/g, "_")}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast("전체 시간표 이미지를 저장했어요!");
+  }, "image/png");
 }
 
 function showToast(msg) {
