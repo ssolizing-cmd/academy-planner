@@ -784,7 +784,7 @@
           <button onclick="setDayRange('weekend', this)">주말(토·일)</button>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn btn-primary btn-sm" onclick="openSlotModal()">+ 자습·일정 추가</button>
+          <button class="btn btn-primary btn-sm" onclick="openSlotModal()">+ 일정·타학원 추가</button>
           <button class="btn btn-soft btn-sm" onclick="exportTimetableImage()">🖼️ 전체 이미지 저장</button>
           <button class="btn btn-sm" onclick="openVerModal('new')">+ 새 버전</button>
           <button class="btn btn-sm" onclick="duplicateVersion()">복제</button>
@@ -823,6 +823,13 @@
       <button class="btn btn-sm" onclick="closeModal('slotModal')">닫기</button>
     </div>
     <input type="hidden" id="slotEditId">
+    <div class="form-group">
+      <label class="form-label">일정 구분</label>
+      <div class="seg" id="slotKindSeg" style="width:100%; display:flex;">
+        <button type="button" id="kindAcadBtn" onclick="setSlotKind(true)" style="flex:1;">🏫 학원 수업 (시수 합산)</button>
+        <button type="button" id="kindStudyBtn" onclick="setSlotKind(false)" style="flex:1;">📖 자습 · 개인 일정</button>
+      </div>
+    </div>
     <div class="form-group">
       <label class="form-label">과목 / 활동명</label>
       <input type="text" class="form-control" id="slotTitle" placeholder="예: 수학 자습, 영어 인강, 이동·저녁">
@@ -1610,6 +1617,8 @@ function deleteVersion() {
 /* SLOT MODAL */
 let selectedDays = [0];
 let selectedColor = "emerald";
+let selectedIsAcademy = false;
+function setSlotKind(v) { selectedIsAcademy = !!v; renderSlotControls(); }
 
 function populateTimeSelects() {
   const opts = [];
@@ -1623,6 +1632,12 @@ function populateTimeSelects() {
 }
 
 function renderSlotControls() {
+  const ab = document.getElementById("kindAcadBtn");
+  const sb = document.getElementById("kindStudyBtn");
+  if (ab && sb) {
+    ab.classList.toggle("active", selectedIsAcademy);
+    sb.classList.toggle("active", !selectedIsAcademy);
+  }
   document.getElementById("slotDayChecks").innerHTML = DAYS.map((d, i) => `
     <button type="button" class="day-btn ${selectedDays.includes(i) ? "active" : ""}" onclick="toggleSlotDay(${i})">${d}</button>
   `).join("");
@@ -1648,7 +1663,8 @@ function pickColor(id) {
 
 function openNewAt(day, startStr) {
   document.getElementById("slotEditId").value = "";
-  document.getElementById("slotModalTitle").textContent = "새 일정 · 자습 추가";
+  document.getElementById("slotModalTitle").textContent = "새 일정 · 타학원 추가";
+  selectedIsAcademy = false;
   document.getElementById("slotTitle").value = "";
   document.getElementById("slotSub").value = "";
   selectedDays = [day];
@@ -1672,6 +1688,7 @@ function openSlotModal(editId) {
   document.getElementById("slotSub").value = blk.sub || "";
   selectedDays = [blk.day];
   selectedColor = blk.color || "blue";
+  selectedIsAcademy = !!blk.isAcademy;
   document.getElementById("slotStart").value = blk.start;
   document.getElementById("slotEnd").value = blk.end;
   document.getElementById("slotDeleteBtn").classList.remove("hidden");
@@ -1693,13 +1710,13 @@ function saveSlotBlock() {
     const blk = ver.blocks.find(b => b.id === editId);
     if (blk) {
       blk.title = title; blk.sub = sub; blk.day = selectedDays[0];
-      blk.start = start; blk.end = end; blk.color = selectedColor;
+      blk.start = start; blk.end = end; blk.color = selectedColor; blk.isAcademy = selectedIsAcademy;
     }
   } else {
     for (const d of selectedDays) {
       ver.blocks.push({
         id: "blk_" + Date.now().toString(36) + "_" + d,
-        title, sub, day: d, start, end, color: selectedColor, isAcademy: false
+        title, sub, day: d, start, end, color: selectedColor, isAcademy: selectedIsAcademy
       });
     }
   }
