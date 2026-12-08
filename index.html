@@ -1233,18 +1233,18 @@ function exportTimetableImage() {
     }
   });
 
-  canvas.toBlob(blob => {
-    if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${(ver.name || "시간표").replace(/\s+/g, "_")}.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    showToast("전체 시간표 이미지를 저장했어요!");
-  }, "image/png");
+  const dataUrl = canvas.toDataURL("image/png");
+  const fileName = `${(ver.name || "시간표").replace(/\s+/g, "_")}.png`;
+  openImagePreviewModal(dataUrl, fileName);
+}
+
+
+function openImagePreviewModal(dataUrl, fileName) {
+  document.getElementById("exportPreviewImg").src = dataUrl;
+  const link = document.getElementById("exportDownloadLink");
+  link.href = dataUrl;
+  link.download = fileName;
+  document.getElementById("imageModal").classList.remove("hidden");
 }
 
 function showToast(msg) {
