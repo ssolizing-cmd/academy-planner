@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>학원 시간표 · 학생 개인 시간표</title>
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-2: #f0f2f8;
+    --border: #e2e6f0;
+    --text: #181c28;
+    --text-2: #5b6378;
+    --text-3: #8c94a8;
+    --accent: #315efb;
+    --accent-soft: #eef2ff;
+    --danger: #e11d48;
+    --danger-soft: #fff1f2;
+    --ok: #059669;
+    --ok-soft: #ecfdf5;
+    --warn: #d97706;
+    --warn-soft: #fffbeb;
+    --shadow: 0 2px 10px rgba(24, 28, 40, 0.05);
+    --radius: 14px;
+    --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f121a;
+      --surface: #181d29;
+      --surface-2: #222838;
+      --border: #2d3548;
+      --text: #f1f4fb;
+      --text-2: #a9b2c7;
+      --text-3: #717b94;
+      --accent: #5b82ff;
+      --accent-soft: rgba(91, 130, 255, 0.16);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.14);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  body {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .app-shell {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 14px 14px 24px;
+  }
+
+  /* Header */
+  .top-header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+  }
+  .header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #315efb, #6c5ce7);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .brand-title {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    margin: 0;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-2);
+    margin: 1px 0 0;
+  }
+  .header-stats {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .stat-pill {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-family: var(--font-sans);
+  }
+  .stat-pill strong { color: var(--text); font-family: var(--font-mono); }
+
+  /* Primary Mode Switch */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: var(--surface-2);
+    padding: 4px;
+    border-radius: 14px;
+    margin-top: 12px;
+  }
+  .mode-tab {
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .mode-tab.active {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  }
+  .tab-count {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-family: var(--font-mono);
+  }
+
+  /* Filter strips */
+  .filter-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .filter-row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+    min-width: 0;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .filter-row + .filter-row { margin-top: 8px; }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-2);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 999px;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.12s;
+  }
+  .chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .search-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .search-input {
+    flex: 1;
+    min-width: 180px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); background: var(--surface); }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-soft {
+    background: var(--accent-soft);
+    border-color: transparent;
+    color: var(--accent);
+  }
+  .btn-danger {
+    background: var(--danger-soft);
+    border-color: transparent;
+    color: var(--danger);
+  }
+  .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
+
+  /* Active version banner */
+  .version-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: var(--accent-soft);
+    border: 1px solid rgba(49, 94, 251, 0.22);
+    border-radius: 12px;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+    font-size: 12.5px;
+  }
+  .version-banner strong { color: var(--accent); }
+
+  /* Academy group & course cards */
+  .academy-section { margin-bottom: 18px; }
+  .academy-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 2px 8px;
+    flex-wrap: wrap;
+  }
+  .academy-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .academy-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .academy-name {
+    font-size: 15px;
+    font-weight: 800;
+    margin: 0;
+  }
+  .academy-meta {
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+  .course-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 10px;
+  }
+  .course-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: border-color 0.15s;
+  }
+  .course-card.added {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .course-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .badges { display: flex; flex-wrap: wrap; gap: 5px; }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .b-subj { background: var(--surface-2); color: var(--text); }
+  .b-ok { background: var(--ok-soft); color: var(--ok); }
+  .b-warn { background: var(--warn-soft); color: var(--warn); }
+  .b-danger { background: var(--danger-soft); color: var(--danger); }
+  .b-info { background: var(--accent-soft); color: var(--accent); }
+
+  .course-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: -0.2px;
+  }
+  .course-time {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 5px 8px;
+    border-radius: 8px;
+    display: inline-block;
+  }
+  .course-desc {
+    font-size: 12.5px;
+    color: var(--text-2);
+    margin: 0;
+  }
+  .course-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+  }
+  .conflict-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--danger);
+  }
+
+  /* Planner Toolbar */
+  .planner-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .ver-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-width: 0;
+  }
+  .ver-row::-webkit-scrollbar { display: none; }
+  .ver-pill {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 6px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .ver-pill.active {
+    background: var(--text);
+    color: var(--surface);
+    border-color: var(--text);
+  }
+  .planner-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--surface-2);
+    padding: 3px;
+    border-radius: 9px;
+    gap: 2px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .seg button.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  /* Timetable Grid */
+  .grid-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .grid-scroll {
+    overflow: auto;
+    max-height: 72vh;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tt-table {
+    width: 100%;
+    min-width: 580px;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+  }
+  .tt-table th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 8px 4px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    text-align: center;
+  }
+  .tt-table th:first-child {
+    left: 0;
+    z-index: 4;
+    width: 54px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-2);
+    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.06);
+  }
+  .tt-table th:last-child, .tt-table td:last-child { border-right: 0; }
+  .tt-table td {
+    height: 22px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    padding: 0;
+    vertical-align: top;
+    position: relative;
+  }
+  .tt-table tr.hour-top td { border-top: 1px solid var(--border); }
+  .tt-table tr.half-row td { border-bottom-style: dashed; }
+  .time-cell {
+    position: sticky !important;
+    left: 0;
+    z-index: 3;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-3);
+    text-align: center;
+    padding-top: 2px !important;
+    background: var(--surface);
+    user-select: none;
+    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.06);
+  }
+  .slot-cell {
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .slot-cell:hover { background: var(--accent-soft); }
+
+  .block-card {
+    height: 100%;
+    width: 100%;
+    padding: 4px 5px;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 1px;
+    overflow: hidden;
+    cursor: pointer;
+    border-left: 3px solid rgba(0, 0, 0, 0.25);
+  }
+  .block-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    line-height: 1.2;
+    word-break: keep-all;
+  }
+  .block-sub {
+    font-size: 10px;
+    opacity: 0.88;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .block-conflict {
+    outline: 2px solid var(--danger);
+    outline-offset: -2px;
+  }
+
+  /* Summary & Enrolled List */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px;
+  }
+  .panel h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .subj-bars { display: flex; flex-direction: column; gap: 7px; }
+  .subj-bar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    background: var(--surface-2);
+  }
+  .enrolled-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  .enrolled-item:last-child { border-bottom: 0; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 18, 26, 0.55);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 100;
+    padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; }
+  @media (min-width: 640px) {
+    .modal-backdrop { align-items: center; }
+  }
+  .modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    width: 100%;
+    max-width: 440px;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .modal-title { font-size: 16px; font-weight: 800; margin: 0; }
+  .form-group { margin-bottom: 11px; }
+  .form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-2);
+    margin-bottom: 5px;
+  }
+  .form-control {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+  }
+  .form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .day-checks {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .day-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 0;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .day-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .palette {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .swatch {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+  }
+  .swatch.active {
+    border-color: var(--text);
+    transform: scale(1.1);
+  }
+  .modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: var(--text);
+    color: var(--surface);
+    padding: 9px 15px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 200;
+    white-space: nowrap;
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .hidden { display: none !important; }
+  .empty-state {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--text-2);
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="header-row">
+      <div class="brand">
+        <div class="brand-badge">📅</div>
+        <div>
+          <h1 class="brand-title">학원 시간표 · 학생 개인 시간표</h1>
+          <p class="brand-sub">시대인재(대치·분당·LIVE) · 대찬 · 두각 · 러셀 · 명인(분당·대치) · 윤도영 통합과학</p>
+        </div>
+      </div>
+      <div class="header-stats">
+        <span class="stat-pill">학원 <strong id="statCourses">0</strong>강좌</span>
+        <span class="stat-pill">주간 <strong id="statHours">0h</strong></span>
+        
+      </div>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-tab="catalog" onclick="switchMode('catalog')">
+        🏫 학원 시간표 모아보기 <span class="tab-count" id="catalogCount">0</span>
+      </button>
+      <button class="mode-tab" data-tab="planner" onclick="switchMode('planner')">
+        ✨ 학생 개인 시간표 <span class="tab-count" id="plannerCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- TAB 1: ACADEMY CATALOG -->
+  <section id="viewCatalog">
+    <div class="version-banner">
+      <div>현재 담는 대상: <strong id="bannerVerName">시간표 1</strong> <span style="color:var(--text-2)">(학원 강좌를 누르면 바로 학생 개인 시간표에 들어가요)</span></div>
+      <button class="btn btn-soft btn-sm" onclick="switchMode('planner')">학생 개인 시간표 바로 보기 →</button>
+    </div>
+
+    <div class="filter-card">
+      <div class="filter-row" id="academyFilters"></div>
+      <div class="filter-row" id="subjectFilters"></div>
+      <div class="filter-row" id="dayFilters"></div>
+      <div class="search-actions">
+        <input type="text" class="search-input" id="searchInput" placeholder="강사명, 과목, 강좌명 검색 (예: 강철중, 유전, 유신)" oninput="renderCatalog()">
+        <button class="btn btn-primary" onclick="openCourseModal()">+ 강좌 직접 추가</button>
+      </div>
+    </div>
+
+    <div id="catalogContainer"></div>
+  </section>
+
+  <!-- TAB 2: SIEUN'S 30-MIN PLANNER -->
+  <section id="viewPlanner" class="hidden">
+    <div class="planner-bar">
+      <div class="ver-row" id="versionTabs"></div>
+      <div class="planner-controls">
+        <div class="seg" id="dayRangeSeg">
+          <button class="active" onclick="setDayRange('all', this)">월~일 전체</button>
+          <button onclick="setDayRange('weekday', this)">주중(월~금)</button>
+          <button onclick="setDayRange('weekend', this)">주말(토·일)</button>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="openSlotModal()">+ 자습·일정 추가</button>
+          <button class="btn btn-sm" onclick="openVerModal('new')">+ 새 버전</button>
+          <button class="btn btn-sm" onclick="duplicateVersion()">복제</button>
+          <button class="btn btn-sm" onclick="openVerModal('rename')">이름</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteVersion()">삭제</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="conflictBanner" class="version-banner hidden" style="background:var(--danger-soft); border-color:rgba(225,29,72,0.28); color:var(--danger);"></div>
+
+    <div class="grid-wrap">
+      <div class="grid-scroll">
+        <table class="tt-table" id="timetable"></table>
+      </div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="panel">
+        <h3>📊 이번 주 시간 집계</h3>
+        <div class="subj-bars" id="subjectSummary"></div>
+      </div>
+      <div class="panel">
+        <h3>🎒 학생 개인 시간표에 담긴 학원 강좌</h3>
+        <div id="enrolledList"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Slot Modal (Add/Edit block in Sieun's timetable) -->
+<div class="modal-backdrop" id="slotModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 class="modal-title" id="slotModalTitle">일정 추가</h2>
+      <button class="btn btn-sm" onclick="closeModal('slotModal')">닫기</button>
+    </div>
+    <input type="hidden" id="slotEditId">
+    <div class="form-group">
+      <label class="form-label">과목 / 활동명</label>
+      <input type="text" class="form-control" id="slotTitle" placeholder="예: 수학 자습, 영어 인강, 이동·저녁">
+    </div>
+    <div class="form-group">
+      <label class="form-label">구분 / 메모 (선택)</label>
+      <input type="text" class="form-control" id="slotSub" placeholder="예: 시대인재 복습, N제 30문항">
+    </div>
+    <div class="form-group">
+      <label class="form-label">요일 (여러 요일 선택 가능)</label>
+      <div class="day-checks" id="slotDayChecks"></div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">시작 시각</label>
+        <select class="form-control" id="slotStart"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">종료 시각</label>
+        <select class="form-control" id="slotEnd"></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">색상</label>
+      <div class="palette" id="slotPalette"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger hidden" id="slotDeleteBtn" onclick="deleteSlotBlock()">삭제</button>
+      <button class="btn" onclick="closeModal('slotModal')">취소</button>
+      <button class="btn btn-primary" onclick="saveSlotBlock()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom Course Modal (Add new academy course) -->
+<div class="modal-backdrop" id="courseModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 class="modal-title">학원 강좌 직접 추가</h2>
+      <button class="btn btn-sm" onclick="closeModal('courseModal')">닫기</button>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">학원</label>
+        <select class="form-control" id="cAcademy">
+          <option value="daechi_sdij">대치 시대인재</option>
+          <option value="bundang_sdij">분당 시대인재</option>
+          <option value="bundang_daechan">분당 대찬</option>
+          <option value="bundang_dugak">분당 두각</option>
+          <option value="bundang_russel">분당 러셀</option>
+          <option value="bundang_myeongin">분당 명인</option>
+          <option value="daechi_myeongin">대치 명인</option>
+          <option value="yoondoyoung">윤도영 통합과학</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">과목</label>
+        <select class="form-control" id="cSubject">
+          <option value="수학">수학</option>
+          <option value="국어">국어</option>
+          <option value="생명과학">생명과학</option>
+          <option value="화학">화학</option>
+          <option value="물리/지구">물리/지구</option>
+          <option value="통합사회">통합사회</option>
+          <option value="영어">영어</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">선생님 성함</label>
+        <input type="text" class="form-control" id="cTeacher" placeholder="예: 홍길동">
+      </div>
+      <div class="form-group">
+        <label class="form-label">접수 상태</label>
+        <input type="text" class="form-control" id="cStatus" placeholder="예: 접수중, 대기접수">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">강좌명</label>
+      <input type="text" class="form-control" id="cName" placeholder="예: [예비고3] 미적분Ⅰ 정규반">
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">요일</label>
+        <select class="form-control" id="cDay">
+          <option value="0">월요일</option>
+          <option value="1">화요일</option>
+          <option value="2">수요일</option>
+          <option value="3">목요일</option>
+          <option value="4">금요일</option>
+          <option value="5">토요일</option>
+          <option value="6">일요일</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">개강일/회차</label>
+        <input type="text" class="form-control" id="cOpen" placeholder="예: 1/4 개강 · 8회">
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">시작 시각</label>
+        <select class="form-control" id="cStart"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">종료 시각</label>
+        <select class="form-control" id="cEnd"></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">메모 / 수업 특징</label>
+      <input type="text" class="form-control" id="cNote" placeholder="예: 고난도 문항 풀이 + 클리닉">
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('courseModal')">취소</button>
+      <button class="btn btn-primary" onclick="saveCustomCourse()">추가하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Version Name Modal -->
+<div class="modal-backdrop" id="verModal">
+  <div class="modal-box" style="max-width:360px;">
+    <div class="modal-head">
+      <h2 class="modal-title" id="verModalTitle">새 버전 만들기</h2>
+      <button class="btn btn-sm" onclick="closeModal('verModal')">닫기</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">시간표 버전 이름</label>
+      <input type="text" class="form-control" id="verNameInput" placeholder="예: 시간표 2 (LIVE 조합)">
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('verModal')">취소</button>
+      <button class="btn btn-primary" onclick="confirmVerModal()">확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DAYS = ["월", "화", "수", "목", "금", "토", "일"];
+const ACADEMIES = [
+  { id: "daechi_sdij", name: "대치 시대인재", color: "#4f46e5", meta: "대치 본원 · LIVE 병행(sdijon.com)" },
+  { id: "bundang_sdij", name: "분당 시대인재", color: "#2563eb", meta: "☎ 031-718-2373 · 수학스쿨 031-713-2373" },
+  { id: "bundang_daechan", name: "분당 대찬", color: "#059669", meta: "성남대로 393 A동 206호 · ☎ 031-712-5711" },
+  { id: "bundang_dugak", name: "분당 두각", color: "#d97706", meta: "분당 현강 · 단과" },
+  { id: "bundang_russel", name: "분당 러셀", color: "#dc2626", meta: "폴라리스빌딩 4층 · ☎ 031-629-1010" },
+  { id: "bundang_myeongin", name: "분당 명인", color: "#0891b2", meta: "정자일로 240 월드프라자 5층 · ☎ 031-714-8070" },
+  { id: "daechi_myeongin", name: "대치 명인", color: "#7c3aed", meta: "도곡로 408 디마크타워 2·6F · ☎ 02-552-0484" },
+  { id: "yoondoyoung", name: "윤도영 통합과학", color: "#db2777", meta: "대치동 삼성로61길 22 4층 · ☎ 02-567-4767 (현강+라이브)" }
+];
+
+const PALETTE = [
+  { id: "blue", bg: "#dbeafe", fg: "#1e3a8a", border: "#3b82f6" },
+  { id: "indigo", bg: "#e0e7ff", fg: "#312e81", border: "#6366f1" },
+  { id: "emerald", bg: "#d1fae5", fg: "#064e3b", border: "#10b981" },
+  { id: "amber", bg: "#fef3c7", fg: "#78350f", border: "#f59e0b" },
+  { id: "rose", bg: "#ffe4e6", fg: "#881337", border: "#f43f5e" },
+  { id: "violet", bg: "#ede9fe", fg: "#4c1d95", border: "#8b5cf6" },
+  { id: "cyan", bg: "#cffafe", fg: "#164e63", border: "#06b6d4" },
+  { id: "orange", bg: "#ffedd5", fg: "#7c2d12", border: "#f97316" },
+  { id: "pink", bg: "#fce7f3", fg: "#831843", border: "#ec4899" },
+  { id: "slate", bg: "#e2e8f0", fg: "#1e293b", border: "#64748b" }
+];
+
+const SUBJ_COLOR = {
+  "수학": "blue",
+  "국어": "rose",
+  "생명과학": "emerald",
+  "화학": "amber",
+  "물리학": "indigo",
+  "지구과학": "cyan",
+  "통합과학": "orange",
+  "통합사회": "violet",
+  "영어": "cyan",
+  "논술": "pink",
+  "기타": "slate"
+};
+
+const BASE_COURSES = [{"id": "rs_302945", "academy": "bundang_russel", "subject": "통합사회", "teacher": "강라현", "name": "[정규] 바른 개념 완성 : 통합사회 핵심 개념 + 수능형 사고력 키우기", "day": 0, "start": "18:30", "end": "22:00", "open": "1/4 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302956", "academy": "bundang_russel", "subject": "통합과학", "teacher": "강민웅", "name": "[정규] 스타터팩 + 부스터팩 : 수능 통합과학 개념과 기출 완성", "day": 5, "start": "18:30", "end": "22:00", "open": "1/2 개강", "status": "학원 접수마감·온라인 대기접수중", "statusKind": "warn", "note": "고3"}, {"id": "rs_302935", "academy": "bundang_russel", "subject": "물리학", "teacher": "강민웅", "name": "[특강] 물아일체 : 전자기와 양자 전범위 개념 완성", "day": 1, "start": "09:00", "end": "12:30", "open": "1/12 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고2·고3"}, {"id": "rs_303189", "academy": "bundang_russel", "subject": "국어", "teacher": "강민철", "name": "[정규/이원화] 2028 강민철의 기출 분석", "day": 5, "start": "08:30", "end": "12:00", "open": "12/26 개강", "status": "학원 접수마감·온라인 대기접수중", "statusKind": "warn", "note": "고3"}, {"id": "rs_303191", "academy": "bundang_russel", "subject": "국어", "teacher": "강민철", "name": "[정규/LIVE반] 2028 강민철의 기출 분석", "day": 5, "start": "08:30", "end": "12:00", "open": "12/26 개강", "status": "학원 접수마감·온라인 대기접수중", "statusKind": "warn", "note": "고3 · LIVE반=학원 내 지정 강의실 실시간 중계(비대면 아님)"}, {"id": "rs_302684", "academy": "bundang_russel", "subject": "수학", "teacher": "강영찬", "name": "[정규/S레벨][대수/미적분1] VisiON : 조건 해석과 풀이 선택의 기준", "day": 5, "start": "18:30", "end": "22:00", "open": "1/2 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302591", "academy": "bundang_russel", "subject": "영어", "teacher": "고수현", "name": "[정규] 독해를 위한 핵심 Tools : 영어 독해에 필요한 모든 도구 파악하기", "day": 1, "start": "18:30", "end": "22:00", "open": "1/5 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302089", "academy": "bundang_russel", "subject": "영어", "teacher": "고수현", "name": "[특강][모의고사] Go독해 실전 모의고사반 : 풀모의고사 훈련 + 수능 기출 분석", "day": 3, "start": "09:00", "end": "12:30", "open": "1/7 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302686", "academy": "bundang_russel", "subject": "수학", "teacher": "김가람", "name": "[정규/A레벨][확률과 통계] 기출의 재해석 : 실전 개념 + 빠르고 정확한 실전 문제해결력 기르기", "day": 1, "start": "18:30", "end": "22:00", "open": "1/5 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302065_1", "academy": "bundang_russel", "subject": "수학", "teacher": "김가람", "name": "[특강/A레벨][대수/미적분1] 기출의 재해석 : 실전 개념 + 빠르고 정확한 실전 문제해결력 기르기", "day": 1, "start": "13:30", "end": "16:30", "open": "1/7 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302065_3", "academy": "bundang_russel", "subject": "수학", "teacher": "김가람", "name": "[특강/A레벨][대수/미적분1] 기출의 재해석 : 실전 개념 + 빠르고 정확한 실전 문제해결력 기르기", "day": 3, "start": "13:30", "end": "16:30", "open": "1/7 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302707", "academy": "bundang_russel", "subject": "수학", "teacher": "김기현", "name": "[정규][대수] IDEA 대수 : 수능 필수 개념과 아이디어 정리", "day": 3, "start": "18:30", "end": "22:00", "open": "12/31 개강", "status": "학원 접수마감·온라인 대기접수중", "statusKind": "warn", "note": "고3"}, {"id": "rs_302708", "academy": "bundang_russel", "subject": "수학", "teacher": "김기현", "name": "[특강][미적분1] IDEA 미적분1 : 수능 필수 개념과 아이디어 정리", "day": 0, "start": "18:30", "end": "22:00", "open": "1/4 개강", "status": "학원 접수마감·온라인 대기접수중", "statusKind": "warn", "note": "고3"}, {"id": "rs_303118", "academy": "bundang_russel", "subject": "국어", "teacher": "김상훈", "name": "[정규] SEASON 1. 수능 국어의 토대 확립 : 근본적인 독해력 배양", "day": 5, "start": "14:00", "end": "17:30", "open": "12/26 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302944", "academy": "bundang_russel", "subject": "영어", "teacher": "김선덕", "name": "[정규] 생각의 동선 : 평가원 지문을 읽는 법 + 주요 기출 유형 분석", "day": 5, "start": "13:30", "end": "17:00", "open": "1/2 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302566", "academy": "bundang_russel", "subject": "수학", "teacher": "김성은", "name": "[정규][확률과 통계] 2028 All in one 무.불.개 : 교과 개념과 실전 개념을 한 번에", "day": 5, "start": "13:30", "end": "17:00", "open": "1/2 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302044", "academy": "bundang_russel", "subject": "국어", "teacher": "김연호", "name": "[정규/C레벨] 현장국어 기초편 : 기출 문항 중심으로 공부 방향 설정하기", "day": 2, "start": "18:30", "end": "22:00", "open": "12/30 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_301653_0", "academy": "bundang_russel", "subject": "국어", "teacher": "김연호", "name": "[특강/E레벨] 현장국어 기초편 : 기출 문항 중심으로 공부 방향 설정하기", "day": 0, "start": "09:00", "end": "12:00", "open": "1/6 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_301653_2", "academy": "bundang_russel", "subject": "국어", "teacher": "김연호", "name": "[특강/E레벨] 현장국어 기초편 : 기출 문항 중심으로 공부 방향 설정하기", "day": 2, "start": "09:00", "end": "12:00", "open": "1/6 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302947", "academy": "bundang_russel", "subject": "통합사회", "teacher": "김용택", "name": "[특강] CNT 통합사회 개념완성반 : 스토리텔링으로 이해하는 개념 + 기출 해부", "day": 2, "start": "13:30", "end": "17:00", "open": "1/6 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302709", "academy": "bundang_russel", "subject": "수학", "teacher": "김유한", "name": "[정규/B레벨][대수/미적분1] OverLap : 실전 개념 총정리 + 적용 훈련", "day": 1, "start": "18:30", "end": "22:00", "open": "1/5 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_303073", "academy": "bundang_russel", "subject": "통합사회", "teacher": "김제니", "name": "[정규] JENIUS 개념완성 : 평가원식 실전 개념 + 문제 적용 연습", "day": 2, "start": "18:30", "end": "22:00", "open": "1/6 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302948", "academy": "bundang_russel", "subject": "통합사회", "teacher": "김종익", "name": "[정규] 잘 생긴 개념완성 : 핵심 개념 + 실전 문항으로 개념 다지기", "day": 5, "start": "13:30", "end": "17:00", "open": "1/9 개강", "status": "학원 접수마감·온라인 대기접수중", "statusKind": "warn", "note": "고3"}, {"id": "rs_303610", "academy": "bundang_russel", "subject": "기타", "teacher": "김지민", "name": "[특강] 스토리텔링 개념 완성 : 수능 출제 전범위 정리", "day": 2, "start": "13:30", "end": "17:00", "open": "1/6 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고2·고3"}, {"id": "rs_303611", "academy": "bundang_russel", "subject": "기타", "teacher": "김지민", "name": "[특강] 시작부터 고점찍기 : 핵심 개념 + 고난도 문제풀이 완성", "day": 2, "start": "18:30", "end": "22:00", "open": "1/6 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고2·고3"}, {"id": "rs_303649", "academy": "bundang_russel", "subject": "기타", "teacher": "김지민", "name": "[특강] 첫장부터 역사쓰기 : 전범위 개념 완성 + 시대별 흐름 정리", "day": 3, "start": "18:30", "end": "22:00", "open": "1/7 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고2·고3"}, {"id": "rs_302937", "academy": "bundang_russel", "subject": "영어", "teacher": "김지영", "name": "[정규] 2028 ALL IN ONE : 어휘·어법·문장·독해 + V단어", "day": 2, "start": "18:30", "end": "22:00", "open": "1/6 개강", "status": "학원 접수마감·온라인 대기접수중", "statusKind": "warn", "note": "고3"}, {"id": "rs_302711", "academy": "bundang_russel", "subject": "수학", "teacher": "김한솔", "name": "[정규/A레벨][미적분1] SOLID : 테마별 실전 개념부터 심화문제까지", "day": 6, "start": "13:30", "end": "17:00", "open": "1/3 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_303071", "academy": "bundang_russel", "subject": "영어", "teacher": "또선생", "name": "[정규] 점진적 독해 + 매뉴얼 코어 : 평가원 풀이 원리와 긴 문장 읽는 법", "day": 5, "start": "09:00", "end": "12:30", "open": "1/2 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302556", "academy": "bundang_russel", "subject": "국어", "teacher": "류현준", "name": "[정규] 시그니처 시즌1. 생각의 전환 : 기본부터 심화까지 전범위 국어 완성", "day": 3, "start": "18:30", "end": "22:00", "open": "12/31 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302046_1", "academy": "bundang_russel", "subject": "국어", "teacher": "류현준", "name": "[특강/B레벨] 시그니처 국어 올인원 : 기본부터 심화까지 전범위 완성", "day": 1, "start": "09:00", "end": "12:00", "open": "1/7 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302046_3", "academy": "bundang_russel", "subject": "국어", "teacher": "류현준", "name": "[특강/B레벨] 시그니처 국어 올인원 : 기본부터 심화까지 전범위 완성", "day": 3, "start": "09:00", "end": "12:00", "open": "1/7 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302897", "academy": "bundang_russel", "subject": "수학", "teacher": "문지현", "name": "[정규/D레벨][대수/미적분1] 수능수학 실력도약반 : 기본 개념과 필수 유형 문제풀이", "day": 5, "start": "09:00", "end": "12:30", "open": "1/2 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302893_1", "academy": "bundang_russel", "subject": "수학", "teacher": "문지현", "name": "[특강/D레벨][대수/미적분1] 수능수학 실력도약반 : 기본 개념과 필수 유형 문제풀이", "day": 1, "start": "09:00", "end": "12:00", "open": "1/7 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302893_3", "academy": "bundang_russel", "subject": "수학", "teacher": "문지현", "name": "[특강/D레벨][대수/미적분1] 수능수학 실력도약반 : 기본 개념과 필수 유형 문제풀이", "day": 3, "start": "09:00", "end": "12:00", "open": "1/7 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302090", "academy": "bundang_russel", "subject": "영어", "teacher": "문호상", "name": "[특강/C레벨] Reading Principia Step.1 : 독해 + 구문 + 단어 종합 훈련", "day": 0, "start": "13:30", "end": "17:00", "open": "1/11 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302571", "academy": "bundang_russel", "subject": "수학", "teacher": "민동휘", "name": "[정규][대수/미적분1/확통] 동휘보감 기출 완성", "day": 2, "start": "18:30", "end": "22:00", "open": "1/6 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302067", "academy": "bundang_russel", "subject": "수학", "teacher": "민동휘", "name": "[특강][확률과 통계] 개념완성 런업", "day": 4, "start": "09:00", "end": "12:00", "open": "1/8 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302616", "academy": "bundang_russel", "subject": "기타", "teacher": "민정", "name": "[특강] 겨울방학 전 범위 정리 : 개념 완성 + 실전 감각 익히기", "day": 4, "start": "14:00", "end": "17:30", "open": "1/8 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고2·고3"}, {"id": "rs_302618", "academy": "bundang_russel", "subject": "국어", "teacher": "박석준", "name": "[정규] 2028 박석준의 기출 시작 : 언어/문학/독서", "day": 5, "start": "18:30", "end": "22:00", "open": "1/2 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302611", "academy": "bundang_russel", "subject": "수학", "teacher": "박인영", "name": "[정규/C레벨][대수/미적분1] 물음표 시즌1 : 기본·심화 개념 및 기출", "day": 3, "start": "18:30", "end": "22:00", "open": "12/31 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302604_1", "academy": "bundang_russel", "subject": "수학", "teacher": "박인영", "name": "[특강/C레벨][대수/미적분1] RESET START : 기본 개념 + 문제 풀이", "day": 1, "start": "13:30", "end": "16:30", "open": "1/7 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302604_3", "academy": "bundang_russel", "subject": "수학", "teacher": "박인영", "name": "[특강/C레벨][대수/미적분1] RESET START : 기본 개념 + 문제 풀이", "day": 3, "start": "13:30", "end": "16:30", "open": "1/7 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_303124", "academy": "bundang_russel", "subject": "통합과학", "teacher": "박지향", "name": "[정규] 누구나 되는 박지향T의 개념완성 : 전범위 개념 + 기출로 개념 다지기", "day": 4, "start": "18:30", "end": "22:00", "open": "1/8 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302621", "academy": "bundang_russel", "subject": "국어", "teacher": "박찬결", "name": "[정규/B레벨] BLUEPRINT : 필요한 정보 찾기 + 문제 유형별 풀이 루틴", "day": 6, "start": "13:30", "end": "17:00", "open": "1/3 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_303062", "academy": "bundang_russel", "subject": "논술", "teacher": "배기은", "name": "[정규] 전략의 설계 : 수리논술 BASIC + 논술의 기초체력 만들기", "day": 5, "start": "13:30", "end": "17:00", "open": "1/2 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302557", "academy": "bundang_russel", "subject": "국어", "teacher": "변도일", "name": "[정규/A레벨] INSIGHT 수능 국어 관점 세우기 : 독서/문학/언어", "day": 0, "start": "18:30", "end": "22:00", "open": "1/4 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302051_0", "academy": "bundang_russel", "subject": "국어", "teacher": "변도일", "name": "[특강/D레벨] INSIGHT 수능 국어 관점 세우기 : 독서/문학/언어", "day": 0, "start": "09:00", "end": "12:00", "open": "1/6 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302051_2", "academy": "bundang_russel", "subject": "국어", "teacher": "변도일", "name": "[특강/D레벨] INSIGHT 수능 국어 관점 세우기 : 독서/문학/언어", "day": 2, "start": "09:00", "end": "12:00", "open": "1/6 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302087_1", "academy": "bundang_russel", "subject": "수학", "teacher": "손원재", "name": "[특강/E레벨][대수/미적분1] 수능 수학, 0부터 ROOT : 처음부터 다시 세우는 수학 개념", "day": 1, "start": "13:30", "end": "16:30", "open": "1/7 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302087_3", "academy": "bundang_russel", "subject": "수학", "teacher": "손원재", "name": "[특강/E레벨][대수/미적분1] 수능 수학, 0부터 ROOT : 처음부터 다시 세우는 수학 개념", "day": 3, "start": "13:30", "end": "16:30", "open": "1/7 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302613", "academy": "bundang_russel", "subject": "수학", "teacher": "신성규", "name": "[정규/S레벨][대수/미적분1] 신.기.해(신성규T의 기출 해석) : 기출을 통한 수학 독해력 + 스킬 정리", "day": 0, "start": "18:30", "end": "22:00", "open": "1/4 개강", "status": "학원 접수마감·온라인 대기접수중", "statusKind": "warn", "note": "고3"}, {"id": "rs_302559", "academy": "bundang_russel", "subject": "국어", "teacher": "신용선", "name": "[정규] 스캔 : 언어/문학/독서 기출 9주 완성", "day": 6, "start": "09:00", "end": "12:30", "open": "1/3 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302052_0", "academy": "bundang_russel", "subject": "국어", "teacher": "신용선", "name": "[특강/C레벨] 스캔 : 언어/문학/독서 기출 9주 완성", "day": 0, "start": "09:00", "end": "12:00", "open": "1/6 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302052_2", "academy": "bundang_russel", "subject": "국어", "teacher": "신용선", "name": "[특강/C레벨] 스캔 : 언어/문학/독서 기출 9주 완성", "day": 2, "start": "09:00", "end": "12:00", "open": "1/6 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302714", "academy": "bundang_russel", "subject": "수학", "teacher": "안재욱", "name": "[정규/B레벨][미적분1] 기출의 호흡 : 기출 속 핵심 개념 꺼내기 + 수능 수학 피지컬 극대화", "day": 2, "start": "18:30", "end": "22:00", "open": "1/6 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302573", "academy": "bundang_russel", "subject": "수학", "teacher": "양승진", "name": "[정규][대수/미적분1] 실전코드+기출코드 : 기출과 실전을 한 번에", "day": 5, "start": "18:30", "end": "22:00", "open": "1/2 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302088", "academy": "bundang_russel", "subject": "수학", "teacher": "양승진", "name": "[특강][확률과 통계] 실전코드+기출코드 : 기출과 실전을 한 번에", "day": 4, "start": "13:30", "end": "17:00", "open": "1/8 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302053", "academy": "bundang_russel", "subject": "국어", "teacher": "유민", "name": "[특강][언어] 훈련! 문법 Enhancement : 효율적인 문법 정리 + 고난도 문제풀이 스킬", "day": 1, "start": "13:30", "end": "17:00", "open": "1/5 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302560", "academy": "bundang_russel", "subject": "국어", "teacher": "유민", "name": "[정규/B레벨] 훈련! 수능 튜토리얼 : 수능 국어의 정합적 이해와 상위권의 사고방식", "day": 1, "start": "18:30", "end": "22:00", "open": "1/5 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_303183", "academy": "bundang_russel", "subject": "논술", "teacher": "윤로운", "name": "[정규] Top 수리논술 미적분편 : 유형별 접근법 + 시간단축 기법", "day": 6, "start": "09:00", "end": "12:30", "open": "1/3 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302931", "academy": "bundang_russel", "subject": "화학", "teacher": "이동휘", "name": "[특강] 동행 첫 걸음 : 기본 개념 완성 + 문제풀이", "day": 0, "start": "13:30", "end": "17:00", "open": "1/11 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고2·고3"}, {"id": "rs_302054", "academy": "bundang_russel", "subject": "국어", "teacher": "이보라", "name": "[특강][문학] 방학에 끝내는 수능 기출 : 필수 개념어 정리와 작품 읽는 법", "day": 4, "start": "09:00", "end": "12:30", "open": "1/8 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302562", "academy": "bundang_russel", "subject": "국어", "teacher": "이보라", "name": "[정규/B레벨] 1등급도 한걸음부터 : 독서+문학 읽는 힘 키우기", "day": 5, "start": "18:30", "end": "22:00", "open": "1/9 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302061", "academy": "bundang_russel", "subject": "국어", "teacher": "이수민", "name": "[특강][언어] 문법여신 이수민T의 언화작 All-in-ONE : 암기없는 언화작 출제 포인트 총정리", "day": 4, "start": "13:30", "end": "17:00", "open": "1/8 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302564", "academy": "bundang_russel", "subject": "국어", "teacher": "이수민", "name": "[정규/C레벨] STEP 1. 피지컬 극대화, 독해 Tool 만들기 : 기출을 통한 풀이 구조 체화", "day": 4, "start": "18:30", "end": "22:00", "open": "1/8 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302594", "academy": "bundang_russel", "subject": "영어", "teacher": "임종윤", "name": "[정규/D레벨] RE:BORN CORE : 영어를 읽는 4가지 원리 + 필수 기출 분석", "day": 3, "start": "18:30", "end": "22:00", "open": "1/7 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302092", "academy": "bundang_russel", "subject": "영어", "teacher": "임종윤", "name": "[특강/E레벨][단어] RE:BORN : 노베이스 탈출 프로젝트 + 단어 암기부터 끊어읽기까지", "day": 4, "start": "13:30", "end": "17:00", "open": "1/8 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302958", "academy": "bundang_russel", "subject": "논술", "teacher": "장진석", "name": "[정규] 기초부터 시작하는 논리논술 : 논술의 기초 완성 + 문제 유형별 전략", "day": 0, "start": "18:30", "end": "22:00", "open": "1/11 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302015", "academy": "bundang_russel", "subject": "수학", "teacher": "정광조", "name": "[특강][내신 확률과통계] Spark : 핵심 개념 정리 + 단계별 문제풀이 훈련", "day": 2, "start": "09:00", "end": "12:30", "open": "1/6 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고2·고3"}, {"id": "rs_302013_2", "academy": "bundang_russel", "subject": "수학", "teacher": "정광조", "name": "[특강][미적분2] Glow : 실전 개념 완성 + 필수 유형 문제풀이", "day": 2, "start": "13:30", "end": "16:30", "open": "1/6 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고2·고3"}, {"id": "rs_302013_5", "academy": "bundang_russel", "subject": "수학", "teacher": "정광조", "name": "[특강][미적분2] Glow : 실전 개념 완성 + 필수 유형 문제풀이", "day": 5, "start": "13:30", "end": "16:30", "open": "1/6 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고2·고3"}, {"id": "rs_302010", "academy": "bundang_russel", "subject": "수학", "teacher": "정광조", "name": "[특강][기하] Spark : 핵심 개념 정리 + 단계별 문제풀이 훈련", "day": 4, "start": "14:00", "end": "17:30", "open": "1/8 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고2·고3"}, {"id": "rs_302932", "academy": "bundang_russel", "subject": "생명과학", "teacher": "정선혜", "name": "[특강] DEGAGE - 드가자 : 개념부터 응용까지", "day": 4, "start": "09:00", "end": "12:30", "open": "1/8 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고2·고3"}, {"id": "rs_303120", "academy": "bundang_russel", "subject": "영어", "teacher": "조정식", "name": "[정규] 구문 정식+독해 정식 Step.1 : 지문 원리 파악을 통한 글 읽기 (일 오전반)", "day": 6, "start": "09:00", "end": "12:30", "open": "1/3 개강", "status": "학원 접수마감·온라인 대기접수중", "statusKind": "warn", "note": "고3"}, {"id": "rs_303122", "academy": "bundang_russel", "subject": "영어", "teacher": "조정식", "name": "[정규/LIVE반] 구문 정식+독해 정식 Step.1 : 지문 원리 파악을 통한 글 읽기 (일 오전반)", "day": 6, "start": "09:00", "end": "12:30", "open": "1/3 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3 · LIVE반=학원 내 지정 강의실 실시간 중계(비대면 아님)"}, {"id": "rs_303121", "academy": "bundang_russel", "subject": "영어", "teacher": "조정식", "name": "[정규] 구문 정식+독해 정식 Step.1 : 지문 원리 파악을 통한 글 읽기 (일 오후반)", "day": 6, "start": "13:30", "end": "17:00", "open": "1/3 개강", "status": "학원 접수마감·온라인 대기접수중", "statusKind": "warn", "note": "고3"}, {"id": "rs_303123", "academy": "bundang_russel", "subject": "영어", "teacher": "조정식", "name": "[정규/LIVE반] 구문 정식+독해 정식 Step.1 : 지문 원리 파악을 통한 글 읽기 (일 오후반)", "day": 6, "start": "13:30", "end": "17:00", "open": "1/3 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3 · LIVE반=학원 내 지정 강의실 실시간 중계(비대면 아님)"}, {"id": "rs_303060", "academy": "bundang_russel", "subject": "논술", "teacher": "최은식", "name": "[정규] 인문논술 기본 훈련 : 8대 유형 원리 + 규칙으로 쓰는 논리논술", "day": 6, "start": "09:00", "end": "12:30", "open": "1/3 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_303061", "academy": "bundang_russel", "subject": "논술", "teacher": "최지현", "name": "[정규] 생각의 연결 CONNECT 논술 : 사고 원리와 문장 구현 훈련", "day": 5, "start": "09:00", "end": "12:30", "open": "1/2 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302955", "academy": "bundang_russel", "subject": "통합사회", "teacher": "최해나", "name": "[정규] 해나T의 법칙 : 이해와 구조화로 완성하는 통합사회", "day": 6, "start": "14:00", "end": "17:30", "open": "1/3 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302597", "academy": "bundang_russel", "subject": "영어", "teacher": "한세훈", "name": "[정규/A레벨] WHAT THE 핵(核) : 독해의 기준을 세우는 5법칙 + 낯선 지문 적용 연습", "day": 4, "start": "18:30", "end": "22:00", "open": "1/8 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302113", "academy": "bundang_russel", "subject": "영어", "teacher": "한세훈", "name": "[특강/B레벨] KNOW-WAY : 근거로 푸는 함축/빈/순/삽 + 유형별 풀이법 교정", "day": 0, "start": "13:30", "end": "17:00", "open": "1/11 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302957", "academy": "bundang_russel", "subject": "통합과학", "teacher": "한종철", "name": "[정규] 통합과학 2028 PRIMER : 수능실전개념 + 기출완성(519제)", "day": 1, "start": "18:30", "end": "22:00", "open": "12/29 개강", "status": "학원 접수마감·온라인 대기접수중", "statusKind": "warn", "note": "고3"}, {"id": "rs_303086", "academy": "bundang_russel", "subject": "통합사회", "teacher": "현자의돌(임수민)", "name": "[정규] 실개완 : 수능 실전 개념 완성", "day": 3, "start": "18:30", "end": "22:00", "open": "12/31 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302730", "academy": "bundang_russel", "subject": "수학", "teacher": "황수환", "name": "[정규/C레벨][대수/미적분1] 지금 시작해도 안전해 : 기본개념부터 고난도 문항 풀어내기", "day": 4, "start": "18:30", "end": "22:00", "open": "1/1 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302718_1", "academy": "bundang_russel", "subject": "수학", "teacher": "황수환", "name": "[특강/B레벨][대수/미적분1] Route Finding : 6가지 테마 + 기본개념부터 고난도 풀이까지", "day": 1, "start": "13:30", "end": "16:30", "open": "1/7 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_302718_3", "academy": "bundang_russel", "subject": "수학", "teacher": "황수환", "name": "[특강/B레벨][대수/미적분1] Route Finding : 6가지 테마 + 기본개념부터 고난도 풀이까지", "day": 3, "start": "13:30", "end": "16:30", "open": "1/7 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "rs_303185", "academy": "bundang_russel", "subject": "통합사회", "teacher": "NEXtUS", "name": "[정규] NEXtUS : 한 과목, 세 명의 전문가", "day": 4, "start": "18:00", "end": "22:00", "open": "1/1 개강", "status": "학원 접수중·온라인 접수중", "statusKind": "ok", "note": "고3"}, {"id": "ds_0001_3", "academy": "daechi_sdij", "subject": "수학", "teacher": "권구승", "name": "확통(기본) 방학전 Pre 특강 (7회)", "day": 3, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0001_4", "academy": "daechi_sdij", "subject": "수학", "teacher": "권구승", "name": "확통(기본) 방학전 Pre 특강 (7회)", "day": 4, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0001_5", "academy": "daechi_sdij", "subject": "수학", "teacher": "권구승", "name": "확통(기본) 방학전 Pre 특강 (7회)", "day": 5, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0001_6", "academy": "daechi_sdij", "subject": "수학", "teacher": "권구승", "name": "확통(기본) 방학전 Pre 특강 (7회)", "day": 6, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0001_0", "academy": "daechi_sdij", "subject": "수학", "teacher": "권구승", "name": "확통(기본) 방학전 Pre 특강 (7회)", "day": 0, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0001_1", "academy": "daechi_sdij", "subject": "수학", "teacher": "권구승", "name": "확통(기본) 방학전 Pre 특강 (7회)", "day": 1, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0001_2", "academy": "daechi_sdij", "subject": "수학", "teacher": "권구승", "name": "확통(기본) 방학전 Pre 특강 (7회)", "day": 2, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0002_3", "academy": "daechi_sdij", "subject": "수학", "teacher": "김성호", "name": "확통(기본+실력) 방학전 Pre 특강 (7회)", "day": 3, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0002_4", "academy": "daechi_sdij", "subject": "수학", "teacher": "김성호", "name": "확통(기본+실력) 방학전 Pre 특강 (7회)", "day": 4, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0002_5", "academy": "daechi_sdij", "subject": "수학", "teacher": "김성호", "name": "확통(기본+실력) 방학전 Pre 특강 (7회)", "day": 5, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0002_6", "academy": "daechi_sdij", "subject": "수학", "teacher": "김성호", "name": "확통(기본+실력) 방학전 Pre 특강 (7회)", "day": 6, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0002_0", "academy": "daechi_sdij", "subject": "수학", "teacher": "김성호", "name": "확통(기본+실력) 방학전 Pre 특강 (7회)", "day": 0, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0002_1", "academy": "daechi_sdij", "subject": "수학", "teacher": "김성호", "name": "확통(기본+실력) 방학전 Pre 특강 (7회)", "day": 1, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0002_2", "academy": "daechi_sdij", "subject": "수학", "teacher": "김성호", "name": "확통(기본+실력) 방학전 Pre 특강 (7회)", "day": 2, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0003_3", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "대수 방학전 Pre 특강 (4회)", "day": 3, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0003_4", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "대수 방학전 Pre 특강 (4회)", "day": 4, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0003_5", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "대수 방학전 Pre 특강 (4회)", "day": 5, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0003_6", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "대수 방학전 Pre 특강 (4회)", "day": 6, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0004_1", "academy": "daechi_sdij", "subject": "수학", "teacher": "안가람", "name": "대수 테마 방학전 Pre 특강 (2회)", "day": 1, "start": "18:00", "end": "21:30", "open": "12/22 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0004_2", "academy": "daechi_sdij", "subject": "수학", "teacher": "안가람", "name": "대수 테마 방학전 Pre 특강 (2회)", "day": 2, "start": "18:00", "end": "21:30", "open": "12/22 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0005", "academy": "daechi_sdij", "subject": "국어", "teacher": "강은양", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0006", "academy": "daechi_sdij", "subject": "국어", "teacher": "강은양", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0007", "academy": "daechi_sdij", "subject": "국어", "teacher": "강은양", "name": "수능 국어 서바이벌 정규반 (시즌1/11주·신설)", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0008", "academy": "daechi_sdij", "subject": "국어", "teacher": "강은양", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0009", "academy": "daechi_sdij", "subject": "국어", "teacher": "강은양", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0010", "academy": "daechi_sdij", "subject": "국어", "teacher": "서준혁", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0011", "academy": "daechi_sdij", "subject": "국어", "teacher": "서준혁", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0012", "academy": "daechi_sdij", "subject": "국어", "teacher": "서준혁", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0013", "academy": "daechi_sdij", "subject": "국어", "teacher": "서준혁", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 1, "start": "18:30", "end": "22:00", "open": "12/29 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0014", "academy": "daechi_sdij", "subject": "국어", "teacher": "심찬우", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 5, "start": "13:30", "end": "17:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0015", "academy": "daechi_sdij", "subject": "국어", "teacher": "심찬우", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 5, "start": "18:30", "end": "22:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0016", "academy": "daechi_sdij", "subject": "국어", "teacher": "유신", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0017", "academy": "daechi_sdij", "subject": "국어", "teacher": "유신", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0018", "academy": "daechi_sdij", "subject": "국어", "teacher": "유신", "name": "수능 국어 서바이벌 정규반 (시즌1/11주·신설)", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0019", "academy": "daechi_sdij", "subject": "국어", "teacher": "유신", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0020", "academy": "daechi_sdij", "subject": "국어", "teacher": "유신", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0021", "academy": "daechi_sdij", "subject": "국어", "teacher": "윤지환", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 4, "start": "18:30", "end": "22:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0022", "academy": "daechi_sdij", "subject": "국어", "teacher": "윤지환", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0023", "academy": "daechi_sdij", "subject": "국어", "teacher": "윤지환", "name": "수능 국어 서바이벌 정규반 (시즌1/11주)", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0024", "academy": "daechi_sdij", "subject": "국어", "teacher": "김재훈", "name": "수능 문학 특강 (13회)", "day": 4, "start": "18:30", "end": "22:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0025", "academy": "daechi_sdij", "subject": "국어", "teacher": "김재훈", "name": "수능 문학 특강 (13회)", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0026", "academy": "daechi_sdij", "subject": "국어", "teacher": "김재훈", "name": "수능 문학 특강 (13회)", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0027", "academy": "daechi_sdij", "subject": "국어", "teacher": "서준혁", "name": "수능 문학 특강 (8회)", "day": 1, "start": "13:30", "end": "17:00", "open": "1/5 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0028", "academy": "daechi_sdij", "subject": "국어", "teacher": "황용일", "name": "수능 문학 특강 (12회)", "day": 3, "start": "18:30", "end": "22:00", "open": "12/24 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0029", "academy": "daechi_sdij", "subject": "국어", "teacher": "황용일", "name": "수능 문학 특강 (12회)", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0030", "academy": "daechi_sdij", "subject": "국어", "teacher": "유신", "name": "수능 독서 특강 (5회·신설)", "day": 2, "start": "18:30", "end": "22:00", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0031", "academy": "daechi_sdij", "subject": "국어", "teacher": "유신", "name": "수능 독서 특강 (5회)", "day": 3, "start": "09:00", "end": "12:30", "open": "1/7 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0032", "academy": "daechi_sdij", "subject": "국어", "teacher": "윤지환", "name": "수능 독서 특강 (4회)", "day": 2, "start": "13:30", "end": "17:00", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0033", "academy": "daechi_sdij", "subject": "국어", "teacher": "이원준", "name": "수능 독서 특강 (8회·신설)", "day": 4, "start": "09:00", "end": "12:30", "open": "1/8 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0034", "academy": "daechi_sdij", "subject": "국어", "teacher": "이원준", "name": "수능 독서 특강 (8회)", "day": 4, "start": "13:30", "end": "17:00", "open": "1/8 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0035_0", "academy": "daechi_sdij", "subject": "국어", "teacher": "강은양", "name": "수능 문법 특강 (4회)", "day": 0, "start": "13:00", "end": "17:00", "open": "1/11 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0035_1", "academy": "daechi_sdij", "subject": "국어", "teacher": "강은양", "name": "수능 문법 특강 (4회)", "day": 1, "start": "13:00", "end": "17:00", "open": "1/11 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0036", "academy": "daechi_sdij", "subject": "국어", "teacher": "서준혁", "name": "수능 문법 특강 (6회)", "day": 3, "start": "13:30", "end": "17:00", "open": "1/7 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0037", "academy": "daechi_sdij", "subject": "국어", "teacher": "유신", "name": "수능 문법 특강 (5회)", "day": 3, "start": "13:30", "end": "17:00", "open": "1/7 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0038", "academy": "daechi_sdij", "subject": "국어", "teacher": "윤지환", "name": "수능 문법 특강 (6회)", "day": 1, "start": "09:00", "end": "12:30", "open": "1/5 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0039", "academy": "daechi_sdij", "subject": "국어", "teacher": "황용일", "name": "수능 문법 특강 (6회)", "day": 6, "start": "18:30", "end": "22:00", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0040", "academy": "daechi_sdij", "subject": "수학", "teacher": "강기원", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 4, "start": "18:30", "end": "22:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0041", "academy": "daechi_sdij", "subject": "수학", "teacher": "강기원", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0042", "academy": "daechi_sdij", "subject": "수학", "teacher": "강기원", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0043", "academy": "daechi_sdij", "subject": "수학", "teacher": "강기원", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0044", "academy": "daechi_sdij", "subject": "수학", "teacher": "강기원", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0045", "academy": "daechi_sdij", "subject": "수학", "teacher": "강기원", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0046", "academy": "daechi_sdij", "subject": "수학", "teacher": "김현우", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0047", "academy": "daechi_sdij", "subject": "수학", "teacher": "김현우", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주·추후신청)", "day": 5, "start": "13:30", "end": "17:00", "open": "3월 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0048", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0049", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0050", "academy": "daechi_sdij", "subject": "수학", "teacher": "이동선", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 4, "start": "18:30", "end": "22:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0051", "academy": "daechi_sdij", "subject": "수학", "teacher": "이동선", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0052", "academy": "daechi_sdij", "subject": "수학", "teacher": "이동선", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0053", "academy": "daechi_sdij", "subject": "수학", "teacher": "장재원", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0054", "academy": "daechi_sdij", "subject": "수학", "teacher": "장재원", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0055", "academy": "daechi_sdij", "subject": "수학", "teacher": "장재원", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0056", "academy": "daechi_sdij", "subject": "수학", "teacher": "김범찬(팀수업)", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0057", "academy": "daechi_sdij", "subject": "수학", "teacher": "김범찬(팀수업)", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 2, "start": "18:30", "end": "22:00", "open": "12/30 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0058", "academy": "daechi_sdij", "subject": "수학", "teacher": "김성호", "name": "[정규] 대수·미적분1 서바이벌 정규반", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0059", "academy": "daechi_sdij", "subject": "수학", "teacher": "김성호", "name": "[정규] 대수·미적분1 서바이벌 정규반", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0060", "academy": "daechi_sdij", "subject": "수학", "teacher": "김성호", "name": "[정규] 대수·미적분1 서바이벌 정규반", "day": 1, "start": "18:30", "end": "22:00", "open": "12/29 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0061", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "[정규] 대수·미적분1 서바이벌 정규반", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0062", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "[정규] 대수·미적분1 서바이벌 정규반", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0063", "academy": "daechi_sdij", "subject": "수학", "teacher": "안가람", "name": "[정규] 대수·미적분1 서바이벌 정규반", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0064", "academy": "daechi_sdij", "subject": "수학", "teacher": "안가람", "name": "[정규] 대수·미적분1 서바이벌 정규반", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0065", "academy": "daechi_sdij", "subject": "수학", "teacher": "안가람", "name": "[정규] 대수·미적분1 서바이벌 정규반", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0066", "academy": "daechi_sdij", "subject": "수학", "teacher": "이동준", "name": "[정규] 대수·미적분1 서바이벌 정규반", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0067", "academy": "daechi_sdij", "subject": "수학", "teacher": "이동준", "name": "[정규] 대수·미적분1 서바이벌 정규반", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0068", "academy": "daechi_sdij", "subject": "수학", "teacher": "이동준", "name": "[정규] 대수·미적분1 서바이벌 정규반", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0069", "academy": "daechi_sdij", "subject": "수학", "teacher": "최지욱", "name": "[정규] 대수·미적분1 서바이벌 정규반", "day": 4, "start": "18:30", "end": "22:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0070", "academy": "daechi_sdij", "subject": "수학", "teacher": "최지욱", "name": "[정규] 대수·미적분1 서바이벌 정규반", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0071", "academy": "daechi_sdij", "subject": "수학", "teacher": "최지욱", "name": "[정규] 대수·미적분1 서바이벌 정규반", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0072", "academy": "daechi_sdij", "subject": "수학", "teacher": "최지욱", "name": "[정규] 대수·미적분1 서바이벌 정규반", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0073", "academy": "daechi_sdij", "subject": "수학", "teacher": "최지욱", "name": "[정규] 대수·미적분1 서바이벌 정규반 (신설)", "day": 0, "start": "18:30", "end": "22:00", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0074", "academy": "daechi_sdij", "subject": "수학", "teacher": "남지현(문과반)", "name": "[정규] 대수·미적분1 서바이벌 정규반 (문과반)", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0075", "academy": "daechi_sdij", "subject": "수학", "teacher": "송준혁(팀수업)", "name": "[정규] 대수·미적분1 서바이벌 정규반 (팀수업)", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0076", "academy": "daechi_sdij", "subject": "수학", "teacher": "송준혁(팀수업)", "name": "[정규] 대수·미적분1 서바이벌 정규반 (팀수업)", "day": 0, "start": "18:30", "end": "22:00", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0077", "academy": "daechi_sdij", "subject": "수학", "teacher": "남지현", "name": "[정규] 확률과 통계 시대인재 정규반", "day": 3, "start": "18:30", "end": "22:00", "open": "12/24 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0078", "academy": "daechi_sdij", "subject": "수학", "teacher": "남지현", "name": "[정규] 확률과 통계 시대인재 정규반", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0079", "academy": "daechi_sdij", "subject": "수학", "teacher": "남지현", "name": "[정규] 확률과 통계 시대인재 정규반", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0080", "academy": "daechi_sdij", "subject": "수학", "teacher": "남지현(심화반)", "name": "[정규] 확률과 통계 서바이벌 정규반 (심화반)", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0081", "academy": "daechi_sdij", "subject": "수학", "teacher": "안가람", "name": "[정규] 확률과 통계 서바이벌 정규반", "day": 4, "start": "18:30", "end": "22:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0082", "academy": "daechi_sdij", "subject": "수학", "teacher": "권구승", "name": "[정규] 확률과 통계 서바이벌 정규반", "day": 2, "start": "18:30", "end": "22:00", "open": "12/30 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0083", "academy": "daechi_sdij", "subject": "수학", "teacher": "강기원", "name": "[특강] 확률과 통계 (7회)", "day": 1, "start": "18:30", "end": "22:00", "open": "1/5 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0084", "academy": "daechi_sdij", "subject": "수학", "teacher": "강기원", "name": "[특강] 확률과 통계 (7회·신설)", "day": 2, "start": "13:30", "end": "17:00", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0085", "academy": "daechi_sdij", "subject": "수학", "teacher": "김성호", "name": "[특강] 확률과 통계 (8회·신설)", "day": 6, "start": "09:00", "end": "12:30", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0086", "academy": "daechi_sdij", "subject": "수학", "teacher": "김성호", "name": "[특강] 확률과 통계 (8회)", "day": 2, "start": "18:30", "end": "22:00", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0087", "academy": "daechi_sdij", "subject": "수학", "teacher": "김현우", "name": "[특강] 확률과 통계 (7회)", "day": 0, "start": "13:30", "end": "17:00", "open": "1/11 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0088", "academy": "daechi_sdij", "subject": "수학", "teacher": "김현우", "name": "[특강] 확률과 통계 (7회)", "day": 0, "start": "18:30", "end": "22:00", "open": "1/11 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0089", "academy": "daechi_sdij", "subject": "수학", "teacher": "남지현", "name": "[특강] 확률과 통계 기본 (11회·신설)", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0090", "academy": "daechi_sdij", "subject": "수학", "teacher": "남지현", "name": "[특강] 확률과 통계 기본 (11회·신설)", "day": 4, "start": "13:30", "end": "17:00", "open": "1/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0091", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "[특강] 확률과 통계 (6회+심화3회)", "day": 4, "start": "18:30", "end": "22:00", "open": "1/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0092", "academy": "daechi_sdij", "subject": "수학", "teacher": "안가람", "name": "[특강] 확률과 통계 기본 (7회·신설)", "day": 5, "start": "09:00", "end": "12:30", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0093", "academy": "daechi_sdij", "subject": "수학", "teacher": "안가람", "name": "[특강] 확률과 통계 기본 (7회·목/금)", "day": 3, "start": "13:30", "end": "17:00", "open": "1/7 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0094", "academy": "daechi_sdij", "subject": "수학", "teacher": "안가람", "name": "[특강] 확률과 통계 기본 (7회·목/금)", "day": 4, "start": "13:30", "end": "17:00", "open": "1/7 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0095", "academy": "daechi_sdij", "subject": "수학", "teacher": "이동선", "name": "[특강] 확률과 통계 (8회·월/수)", "day": 0, "start": "13:30", "end": "17:00", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0096", "academy": "daechi_sdij", "subject": "수학", "teacher": "이동선", "name": "[특강] 확률과 통계 (8회·월/수)", "day": 2, "start": "13:30", "end": "17:00", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0097", "academy": "daechi_sdij", "subject": "수학", "teacher": "이동준", "name": "[특강] 확률과 통계 (8회)", "day": 0, "start": "13:30", "end": "17:00", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0098", "academy": "daechi_sdij", "subject": "수학", "teacher": "이동준", "name": "[특강] 확률과 통계 (8회·신설)", "day": 0, "start": "18:30", "end": "22:00", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0099", "academy": "daechi_sdij", "subject": "수학", "teacher": "장재원", "name": "[특강] 확률과 통계 (7회)", "day": 4, "start": "18:30", "end": "22:00", "open": "1/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0100", "academy": "daechi_sdij", "subject": "수학", "teacher": "최지욱", "name": "[특강] 확률과 통계 (7회)", "day": 2, "start": "18:30", "end": "22:00", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0101", "academy": "daechi_sdij", "subject": "수학", "teacher": "안가람", "name": "[특강] 미적분2 내신 (9회)", "day": 6, "start": "18:30", "end": "22:00", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0102", "academy": "daechi_sdij", "subject": "수학", "teacher": "송준혁", "name": "[특강] 미적분2 내신 (8회)", "day": 2, "start": "18:30", "end": "22:00", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0103_0", "academy": "daechi_sdij", "subject": "수학", "teacher": "권구승", "name": "[특강] 수학 윈터 스파르타 (1/4~2/12·클리닉 13:30-17:00)", "day": 0, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0103_1", "academy": "daechi_sdij", "subject": "수학", "teacher": "권구승", "name": "[특강] 수학 윈터 스파르타 (1/4~2/12·클리닉 13:30-17:00)", "day": 1, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0103_2", "academy": "daechi_sdij", "subject": "수학", "teacher": "권구승", "name": "[특강] 수학 윈터 스파르타 (1/4~2/12·클리닉 13:30-17:00)", "day": 2, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0103_3", "academy": "daechi_sdij", "subject": "수학", "teacher": "권구승", "name": "[특강] 수학 윈터 스파르타 (1/4~2/12·클리닉 13:30-17:00)", "day": 3, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0103_4", "academy": "daechi_sdij", "subject": "수학", "teacher": "권구승", "name": "[특강] 수학 윈터 스파르타 (1/4~2/12·클리닉 13:30-17:00)", "day": 4, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0104_0", "academy": "daechi_sdij", "subject": "수학", "teacher": "송준혁", "name": "[특강] 수학 윈터 스파르타 (1/4~2/12·클리닉 13:30-17:00)", "day": 0, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0104_1", "academy": "daechi_sdij", "subject": "수학", "teacher": "송준혁", "name": "[특강] 수학 윈터 스파르타 (1/4~2/12·클리닉 13:30-17:00)", "day": 1, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0104_2", "academy": "daechi_sdij", "subject": "수학", "teacher": "송준혁", "name": "[특강] 수학 윈터 스파르타 (1/4~2/12·클리닉 13:30-17:00)", "day": 2, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0104_3", "academy": "daechi_sdij", "subject": "수학", "teacher": "송준혁", "name": "[특강] 수학 윈터 스파르타 (1/4~2/12·클리닉 13:30-17:00)", "day": 3, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0104_4", "academy": "daechi_sdij", "subject": "수학", "teacher": "송준혁", "name": "[특강] 수학 윈터 스파르타 (1/4~2/12·클리닉 13:30-17:00)", "day": 4, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0105_0", "academy": "daechi_sdij", "subject": "수학", "teacher": "박대성", "name": "[특강] 수학 윈터 스파르타 (신설·1/4~2/12)", "day": 0, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0105_1", "academy": "daechi_sdij", "subject": "수학", "teacher": "박대성", "name": "[특강] 수학 윈터 스파르타 (신설·1/4~2/12)", "day": 1, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0105_2", "academy": "daechi_sdij", "subject": "수학", "teacher": "박대성", "name": "[특강] 수학 윈터 스파르타 (신설·1/4~2/12)", "day": 2, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0105_3", "academy": "daechi_sdij", "subject": "수학", "teacher": "박대성", "name": "[특강] 수학 윈터 스파르타 (신설·1/4~2/12)", "day": 3, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0105_4", "academy": "daechi_sdij", "subject": "수학", "teacher": "박대성", "name": "[특강] 수학 윈터 스파르타 (신설·1/4~2/12)", "day": 4, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0106", "academy": "daechi_sdij", "subject": "국어", "teacher": "김동욱", "name": "[정규] 수능 완정대비반 시즌1 (암)", "day": 5, "start": "09:30", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0107", "academy": "daechi_sdij", "subject": "국어", "teacher": "김동욱", "name": "[정규] 수능 완정대비반 시즌1 (Class-일취월장)", "day": 5, "start": "14:00", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0108", "academy": "daechi_sdij", "subject": "영어", "teacher": "김동하", "name": "[정규] 수능 만점대비반 시즌1 (9주)", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0109", "academy": "daechi_sdij", "subject": "영어", "teacher": "김동하", "name": "[정규] 수능 만점대비반 시즌1 (9주)", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0110", "academy": "daechi_sdij", "subject": "영어", "teacher": "김동하", "name": "[정규] 수능 만점대비반 시즌1 (9주)", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0111", "academy": "daechi_sdij", "subject": "영어", "teacher": "김동하", "name": "[정규] 수능 만점대비반 시즌1 (9주)", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0112", "academy": "daechi_sdij", "subject": "영어", "teacher": "김동하", "name": "[정규] 수능 만점대비반 시즌1 (9주)", "day": 0, "start": "18:30", "end": "22:00", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0113", "academy": "daechi_sdij", "subject": "영어", "teacher": "김동하", "name": "[정규] 수능 만점대비반 시즌1 (9주)", "day": 1, "start": "18:30", "end": "22:00", "open": "12/29 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0114", "academy": "daechi_sdij", "subject": "영어", "teacher": "김동하", "name": "[정규] 수능 만점대비반 시즌1 (9주)", "day": 2, "start": "18:30", "end": "22:00", "open": "12/30 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0115", "academy": "daechi_sdij", "subject": "기타", "teacher": "고이률", "name": "[특강] 수능 한국사 (3회)", "day": 3, "start": "13:30", "end": "17:00", "open": "1/7 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0116", "academy": "daechi_sdij", "subject": "기타", "teacher": "고이률", "name": "[특강] 한국사 설연휴 (1회)", "day": 1, "start": "08:30", "end": "12:30", "open": "2/9 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0117", "academy": "daechi_sdij", "subject": "기타", "teacher": "이중길", "name": "[특강] 수능 한국사 (3회)", "day": 0, "start": "13:30", "end": "17:00", "open": "1/11 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0118", "academy": "daechi_sdij", "subject": "기타", "teacher": "이중길", "name": "[특강] 한국사 설연휴 (1회)", "day": 0, "start": "09:00", "end": "13:00", "open": "2/8 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0119", "academy": "daechi_sdij", "subject": "영어", "teacher": "김글로(조정호)", "name": "[정규] 수능 만점대비반 시즌1 (8주)", "day": 4, "start": "18:30", "end": "22:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0120", "academy": "daechi_sdij", "subject": "영어", "teacher": "김글로(조정호)", "name": "[정규] 수능 만점대비반 시즌1 (8주)", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0121", "academy": "daechi_sdij", "subject": "영어", "teacher": "김글로(조정호)", "name": "[정규] 수능 만점대비반 시즌1 (8주)", "day": 0, "start": "18:30", "end": "22:00", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0122", "academy": "daechi_sdij", "subject": "영어", "teacher": "김글로(조정호)", "name": "[정규] 수능 만점대비반 시즌1 (8주)", "day": 1, "start": "18:30", "end": "22:00", "open": "12/29 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0123", "academy": "daechi_sdij", "subject": "영어", "teacher": "김기범", "name": "[정규] 수능 만점대비반 시즌1 (8주·신설)", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0124", "academy": "daechi_sdij", "subject": "영어", "teacher": "김기범", "name": "[정규] 수능 만점대비반 시즌1 (8주)", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0125", "academy": "daechi_sdij", "subject": "영어", "teacher": "김기범", "name": "[정규] 수능 만점대비반 시즌1 (8주)", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0126", "academy": "daechi_sdij", "subject": "영어", "teacher": "김기범", "name": "[정규] 수능 만점대비반 시즌1 (8주)", "day": 0, "start": "18:30", "end": "22:00", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0127", "academy": "daechi_sdij", "subject": "영어", "teacher": "김기범", "name": "[정규] 수능 만점대비반 시즌1 (8주)", "day": 1, "start": "18:30", "end": "22:00", "open": "12/29 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0128", "academy": "daechi_sdij", "subject": "영어", "teacher": "김기범", "name": "[정규] 수능 만점대비반 시즌1 (8주)", "day": 3, "start": "18:30", "end": "22:00", "open": "12/31 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0129", "academy": "daechi_sdij", "subject": "영어", "teacher": "정석현", "name": "[정규] 수능 최상위반 시즌1 (9주·1등급 성적표)", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0130", "academy": "daechi_sdij", "subject": "영어", "teacher": "정석현", "name": "[정규] 수능 최상위반 시즌1 (9주·1등급 성적표)", "day": 2, "start": "18:30", "end": "22:00", "open": "12/30 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0131", "academy": "daechi_sdij", "subject": "영어", "teacher": "정석현", "name": "[정규] 수능 최상위반 시즌1 (9주·1등급 성적표)", "day": 3, "start": "18:30", "end": "22:00", "open": "12/31 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0132", "academy": "daechi_sdij", "subject": "영어", "teacher": "강승연", "name": "[정규] 수능 만점대비반 시즌1 (9주)", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0133", "academy": "daechi_sdij", "subject": "영어", "teacher": "강승연", "name": "[정규] 수능 만점대비반 시즌1 (9주)", "day": 3, "start": "18:30", "end": "22:00", "open": "12/31 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0134", "academy": "daechi_sdij", "subject": "영어", "teacher": "오택민", "name": "[정규] 수능 만점대비반 시즌1 (8주·팀수업)", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0135", "academy": "daechi_sdij", "subject": "영어", "teacher": "오택민", "name": "[정규] 수능 만점대비반 시즌1 (8주·팀수업)", "day": 0, "start": "18:30", "end": "22:00", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0136", "academy": "daechi_sdij", "subject": "영어", "teacher": "한세빈", "name": "[정규] 수능 만점대비반 시즌1 (9주)", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0137", "academy": "daechi_sdij", "subject": "영어", "teacher": "한세빈", "name": "[정규] 수능 만점대비반 시즌1 (9주)", "day": 2, "start": "18:30", "end": "22:00", "open": "12/30 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0138", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "강준호", "name": "[정규] 통합과학 서바이벌 정규반 (통과1+통과2 1순환·12주)", "day": 4, "start": "18:30", "end": "22:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0139", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "강준호", "name": "[정규] 통합과학 서바이벌 정규반 (신설)", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0140", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "강준호", "name": "[정규] 통합과학 서바이벌 정규반", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0141", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "강준호", "name": "[정규] 통합과학 서바이벌 정규반", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0142", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "강준호", "name": "[정규] 통합과학 서바이벌 정규반", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0143", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "김강민", "name": "[정규] 통합과학 서바이벌 정규반 (최상위반·1등급 성적표)", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0144", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "김강민", "name": "[정규] 통합과학 서바이벌 정규반 (최상위반·신설)", "day": 1, "start": "18:30", "end": "22:00", "open": "12/29 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0145", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "김연호", "name": "[정규] 통합과학 서바이벌 정규반", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0146", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "김연호", "name": "[정규] 통합과학 서바이벌 정규반", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0147", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "김연호", "name": "[정규] 통합과학 서바이벌 정규반", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0148", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "김연호", "name": "[정규] 통합과학 서바이벌 정규반", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0149", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "박선", "name": "[정규] 통합과학 서바이벌 정규반", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0150", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "박선", "name": "[정규] 통합과학 서바이벌 정규반", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0151", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "박선", "name": "[정규] 통합과학 서바이벌 정규반", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0152", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "박선", "name": "[정규] 통합과학 서바이벌 정규반", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0153", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "변준수", "name": "[정규] 통합과학 서바이벌 정규반", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0154", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "변준수", "name": "[정규] 통합과학 서바이벌 정규반", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0155", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "윤도영", "name": "[정규] 통합과학 서바이벌 정규반", "day": 4, "start": "18:30", "end": "22:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0156", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "윤도영", "name": "[정규] 통합과학 서바이벌 정규반", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0157", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "윤도영", "name": "[정규] 통합과학 서바이벌 정규반", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0158", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "현정훈", "name": "[정규] 통합과학 서바이벌 정규반", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0159", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "현정훈", "name": "[정규] 통합과학 서바이벌 정규반", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0160", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "현정훈", "name": "[정규] 통합과학 서바이벌 정규반", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0161", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "현정훈", "name": "[정규] 통합과학 서바이벌 정규반 (신설)", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0162", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "정대혁(팀수업)", "name": "[정규] 통합과학 서바이벌 정규반 (팀수업)", "day": 3, "start": "18:30", "end": "22:00", "open": "12/24 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0163", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "정대혁(팀수업)", "name": "[정규] 통합과학 서바이벌 정규반 (팀수업)", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0164", "academy": "daechi_sdij", "subject": "통합사회", "teacher": "김미향·이승헌", "name": "[정규] 통합사회 서바이벌 정규반 (통사1+통사2 1순환·12주)", "day": 3, "start": "18:20", "end": "22:00", "open": "12/24 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0165", "academy": "daechi_sdij", "subject": "통합사회", "teacher": "김미향·이승헌", "name": "[정규] 통합사회 서바이벌 정규반", "day": 5, "start": "13:20", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0166", "academy": "daechi_sdij", "subject": "통합사회", "teacher": "김미향·이승헌", "name": "[정규] 통합사회 서바이벌 정규반", "day": 6, "start": "13:20", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0167", "academy": "daechi_sdij", "subject": "통합사회", "teacher": "김미향·이승헌", "name": "[정규] 통합사회 서바이벌 정규반", "day": 6, "start": "18:20", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0168", "academy": "daechi_sdij", "subject": "통합사회", "teacher": "김미향·이승헌", "name": "[정규] 통합사회 서바이벌 정규반 (신설)", "day": 0, "start": "18:20", "end": "22:00", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0169", "academy": "daechi_sdij", "subject": "통합사회", "teacher": "문서연", "name": "[정규] 통합사회 서바이벌 정규반", "day": 1, "start": "18:30", "end": "22:00", "open": "12/22 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0170", "academy": "daechi_sdij", "subject": "통합사회", "teacher": "문서연", "name": "[정규] 통합사회 서바이벌 정규반", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0171", "academy": "daechi_sdij", "subject": "통합사회", "teacher": "문서연", "name": "[정규] 통합사회 서바이벌 정규반", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0172", "academy": "daechi_sdij", "subject": "통합사회", "teacher": "최지광", "name": "[정규] 통합사회 서바이벌 정규반", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0173", "academy": "daechi_sdij", "subject": "통합사회", "teacher": "최지광", "name": "[정규] 통합사회 서바이벌 정규반", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0174", "academy": "daechi_sdij", "subject": "논술", "teacher": "김기원", "name": "[특강] 수리논술 (9회)", "day": 5, "start": "09:00", "end": "12:30", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0175", "academy": "daechi_sdij", "subject": "논술", "teacher": "김기원", "name": "[특강] 수리논술 (9회)", "day": 6, "start": "09:00", "end": "12:30", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0176", "academy": "daechi_sdij", "subject": "논술", "teacher": "김종두", "name": "[정규] 수리논술 시즌1 (9주)", "day": 6, "start": "09:00", "end": "12:30", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0177", "academy": "daechi_sdij", "subject": "논술", "teacher": "서지현", "name": "[정규] 수리논술 (연고서성한+약학계열)", "day": 5, "start": "09:00", "end": "12:30", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0178", "academy": "daechi_sdij", "subject": "논술", "teacher": "서지현", "name": "[정규] 수리논술 (연고서성한+약학계열)", "day": 5, "start": "13:30", "end": "17:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0179", "academy": "daechi_sdij", "subject": "논술", "teacher": "여상진", "name": "[정규] 수리논술", "day": 5, "start": "18:30", "end": "22:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0180", "academy": "daechi_sdij", "subject": "논술", "teacher": "여상진", "name": "[정규] 수리논술 의대 심화반", "day": 6, "start": "13:30", "end": "17:00", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0181", "academy": "daechi_sdij", "subject": "논술", "teacher": "여상진", "name": "[특강] 미적분2 (6회)", "day": 4, "start": "13:30", "end": "17:00", "open": "1/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0182", "academy": "daechi_sdij", "subject": "논술", "teacher": "우주설", "name": "[정규] 수리논술 시즌1 (9주)", "day": 5, "start": "09:00", "end": "12:30", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0183", "academy": "daechi_sdij", "subject": "논술", "teacher": "우주설", "name": "[정규] 수리논술 시즌1 (9주)", "day": 5, "start": "13:30", "end": "17:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0184", "academy": "daechi_sdij", "subject": "논술", "teacher": "전현정", "name": "[정규] 수리논술 시즌1 (9주)", "day": 5, "start": "13:30", "end": "17:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0185", "academy": "daechi_sdij", "subject": "논술", "teacher": "최지희", "name": "[정규] 수리논술 시즌1 (9주)", "day": 4, "start": "18:30", "end": "22:00", "open": "1/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0186", "academy": "daechi_sdij", "subject": "논술", "teacher": "김백현", "name": "[정규] 인문논술 시즌1 (SKY 기초)", "day": 6, "start": "13:30", "end": "17:30", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0187", "academy": "daechi_sdij", "subject": "논술", "teacher": "김윤현", "name": "[정규] 인문논술 시즌1", "day": 5, "start": "09:00", "end": "13:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0188", "academy": "daechi_sdij", "subject": "논술", "teacher": "김윤현", "name": "[정규] 인문논술 시즌1", "day": 0, "start": "18:00", "end": "22:00", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0189", "academy": "daechi_sdij", "subject": "기타", "teacher": "이서준", "name": "[정규] 의대면접(MMI) 시즌1 입문", "day": 6, "start": "09:00", "end": "12:30", "open": "1/24 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0190", "academy": "daechi_sdij", "subject": "물리학", "teacher": "안철우", "name": "[특강] 역학과 에너지 개념 (5회)", "day": 1, "start": "14:00", "end": "17:00", "open": "1/5 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0191", "academy": "daechi_sdij", "subject": "물리학", "teacher": "최현호", "name": "[특강] 역학과 에너지 개념심화 (8회)", "day": 3, "start": "14:00", "end": "17:00", "open": "12/31 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0192", "academy": "daechi_sdij", "subject": "물리학", "teacher": "최현호", "name": "[특강] 역학과 에너지 개념심화 (8회)", "day": 4, "start": "14:00", "end": "17:00", "open": "1/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0193", "academy": "daechi_sdij", "subject": "물리학", "teacher": "구본경", "name": "[특강] 역학과 에너지+전자기와 양자 개념 (8회)", "day": 2, "start": "18:00", "end": "21:00", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0194", "academy": "daechi_sdij", "subject": "물리학", "teacher": "양정섭", "name": "[특강] 역학과 에너지+전자기와 양자 개념 (9회)", "day": 5, "start": "09:30", "end": "12:30", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0195", "academy": "daechi_sdij", "subject": "물리학", "teacher": "양정섭", "name": "[특강] 전자기와 양자 개념 (6회)", "day": 2, "start": "14:00", "end": "17:00", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0196", "academy": "daechi_sdij", "subject": "물리학", "teacher": "양정안", "name": "[특강] 물질과 에너지 개념 (8회)", "day": 6, "start": "14:00", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0197", "academy": "daechi_sdij", "subject": "기타", "teacher": "권정미", "name": "[특강] 물질과 에너지+화학 반응의 세계 개념 (10회)", "day": 6, "start": "18:30", "end": "21:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0198", "academy": "daechi_sdij", "subject": "물리학", "teacher": "백봉용", "name": "[특강] 물질과 에너지 심화 (6회)", "day": 1, "start": "14:00", "end": "17:00", "open": "1/5 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0199", "academy": "daechi_sdij", "subject": "화학", "teacher": "백봉용", "name": "[특강] 화학 반응의 세계 심화 (6회)", "day": 4, "start": "10:00", "end": "13:00", "open": "1/8 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0200", "academy": "daechi_sdij", "subject": "물리학", "teacher": "이윤희", "name": "[특강] 물질과 에너지 개념 (6회)", "day": 6, "start": "10:00", "end": "13:00", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0201", "academy": "daechi_sdij", "subject": "화학", "teacher": "이윤희", "name": "[특강] 화학 반응의 세계 (6회)", "day": 6, "start": "14:00", "end": "17:00", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0202", "academy": "daechi_sdij", "subject": "생명과학", "teacher": "김영훈", "name": "[특강] 세포와 물질대사 개념 (5회)", "day": 5, "start": "10:00", "end": "13:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0203", "academy": "daechi_sdij", "subject": "생명과학", "teacher": "김정규", "name": "[특강] 세포와 물질대사 개념 (6회)", "day": 0, "start": "18:00", "end": "21:00", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0204", "academy": "daechi_sdij", "subject": "생명과학", "teacher": "이존환", "name": "[특강] 세포와 물질대사 개념 (6회)", "day": 2, "start": "14:00", "end": "17:00", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0205", "academy": "daechi_sdij", "subject": "생명과학", "teacher": "임동호", "name": "[특강] 세포와 물질대사 개념 (6회)", "day": 6, "start": "18:30", "end": "21:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0206", "academy": "daechi_sdij", "subject": "생명과학", "teacher": "김영훈", "name": "[특강] 생물의 유전 개념 (10회)", "day": 5, "start": "18:00", "end": "21:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0207", "academy": "daechi_sdij", "subject": "생명과학", "teacher": "김정규", "name": "[특강] 생물의 유전 개념 (8회)", "day": 5, "start": "10:00", "end": "13:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0208", "academy": "daechi_sdij", "subject": "생명과학", "teacher": "손해광", "name": "[특강] 생물의 유전 개념 (10회)", "day": 4, "start": "18:00", "end": "21:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0209", "academy": "daechi_sdij", "subject": "생명과학", "teacher": "이존환", "name": "[특강] 생물의 유전 개념 (10회)", "day": 6, "start": "10:00", "end": "13:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0210", "academy": "daechi_sdij", "subject": "생명과학", "teacher": "이찬(이종걸)", "name": "[특강] 생물의 유전 개념 (9회)", "day": 6, "start": "14:00", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0211", "academy": "daechi_sdij", "subject": "생명과학", "teacher": "이찬(이종걸)", "name": "[특강] 생물의 유전 개념 (9회·화/금)", "day": 1, "start": "14:00", "end": "17:00", "open": "1/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0212", "academy": "daechi_sdij", "subject": "생명과학", "teacher": "이찬(이종걸)", "name": "[특강] 생물의 유전 개념 (9회·화/금)", "day": 4, "start": "14:00", "end": "17:00", "open": "1/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0213", "academy": "daechi_sdij", "subject": "생명과학", "teacher": "임동호", "name": "[특강] 생물의 유전 개념심화 (10회·개념반)", "day": 5, "start": "14:00", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0214", "academy": "daechi_sdij", "subject": "생명과학", "teacher": "임동호", "name": "[특강] 생물의 유전 개념심화 (10회·심화반)", "day": 6, "start": "14:00", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0215", "academy": "daechi_sdij", "subject": "생명과학", "teacher": "최은석", "name": "[특강] 생물의 유전 주요 단원 (5회)", "day": 2, "start": "18:30", "end": "22:00", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0216", "academy": "daechi_sdij", "subject": "생명과학", "teacher": "김영훈", "name": "[특강] 고급 생명과학 개념 (10회)", "day": 4, "start": "18:00", "end": "21:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0217", "academy": "daechi_sdij", "subject": "지구과학", "teacher": "최지혁", "name": "[특강] 지구 시스템 과학 개념 (6회)", "day": 2, "start": "18:00", "end": "21:00", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0218", "academy": "daechi_sdij", "subject": "지구과학", "teacher": "최지혁", "name": "[특강] 행성 우주과학 개념 (5회)", "day": 4, "start": "18:00", "end": "21:00", "open": "1/8 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0219", "academy": "daechi_sdij", "subject": "수학", "teacher": "김정문", "name": "[특강] 미적분2(기본) 내신대비 (8회·신설)", "day": 2, "start": "13:30", "end": "17:30", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0220", "academy": "daechi_sdij", "subject": "수학", "teacher": "남궁민수", "name": "[특강] 미적분2(실력) 내신대비 (8회)", "day": 2, "start": "18:00", "end": "22:00", "open": "12/30 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0221", "academy": "daechi_sdij", "subject": "수학", "teacher": "남궁민수", "name": "[특강] 미적분2(기본) 내신대비 (8회)", "day": 5, "start": "18:00", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0222", "academy": "daechi_sdij", "subject": "수학", "teacher": "박영석", "name": "[특강] 미적분2(실력+심화) 내신대비 (12회·화/목)", "day": 1, "start": "13:30", "end": "17:30", "open": "1/5 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0223", "academy": "daechi_sdij", "subject": "수학", "teacher": "박영석", "name": "[특강] 미적분2(실력+심화) 내신대비 (12회·화/목)", "day": 3, "start": "13:30", "end": "17:30", "open": "1/5 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "ds_0224", "academy": "daechi_sdij", "subject": "수학", "teacher": "현우람", "name": "[특강] 미적분2(기본) 내신대비 (8회·신설)", "day": 2, "start": "09:00", "end": "13:00", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0001", "academy": "daechi_sdij", "subject": "국어", "teacher": "강은양", "name": "[LIVE] 국어 서바이벌 정규", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0002", "academy": "daechi_sdij", "subject": "국어", "teacher": "강은양", "name": "[LIVE] 국어 서바이벌 정규", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0003", "academy": "daechi_sdij", "subject": "국어", "teacher": "서준혁", "name": "[LIVE] 국어 서바이벌 정규", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0004", "academy": "daechi_sdij", "subject": "국어", "teacher": "서준혁", "name": "[LIVE] 국어 서바이벌 정규", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0005", "academy": "daechi_sdij", "subject": "국어", "teacher": "유신", "name": "[LIVE] 국어 서바이벌 정규", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0006", "academy": "daechi_sdij", "subject": "국어", "teacher": "유신", "name": "[LIVE] 국어 서바이벌 정규", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0007", "academy": "daechi_sdij", "subject": "국어", "teacher": "김재훈", "name": "[LIVE] 문학 특강", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0008", "academy": "daechi_sdij", "subject": "국어", "teacher": "서준혁", "name": "[LIVE] 문학 특강", "day": 1, "start": "13:30", "end": "17:00", "open": "1/5 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0009", "academy": "daechi_sdij", "subject": "국어", "teacher": "유신", "name": "[LIVE] 독서 특강", "day": 3, "start": "09:00", "end": "12:30", "open": "1/7 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0010_0", "academy": "daechi_sdij", "subject": "국어", "teacher": "강은양", "name": "[LIVE] 문법 특강", "day": 0, "start": "13:00", "end": "17:00", "open": "1/11 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0010_1", "academy": "daechi_sdij", "subject": "국어", "teacher": "강은양", "name": "[LIVE] 문법 특강", "day": 1, "start": "13:00", "end": "17:00", "open": "1/11 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0011", "academy": "daechi_sdij", "subject": "국어", "teacher": "서준혁", "name": "[LIVE] 문법 특강", "day": 3, "start": "13:30", "end": "17:00", "open": "1/7 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0012", "academy": "daechi_sdij", "subject": "국어", "teacher": "유신", "name": "[LIVE] 문법 특강", "day": 3, "start": "13:30", "end": "17:00", "open": "1/7 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0013", "academy": "daechi_sdij", "subject": "수학", "teacher": "남지현", "name": "[LIVE] 확률과통계 정규", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0014", "academy": "daechi_sdij", "subject": "수학", "teacher": "강기원", "name": "[LIVE] 대수·미적분Ⅰ 정규", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0015", "academy": "daechi_sdij", "subject": "수학", "teacher": "강기원", "name": "[LIVE] 대수·미적분Ⅰ 정규", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0016", "academy": "daechi_sdij", "subject": "수학", "teacher": "김현우", "name": "[LIVE] 대수·미적분Ⅰ 정규", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0017", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "[LIVE] 대수·미적분Ⅰ 정규", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0018", "academy": "daechi_sdij", "subject": "수학", "teacher": "장재원", "name": "[LIVE] 대수·미적분Ⅰ 정규", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0019", "academy": "daechi_sdij", "subject": "수학", "teacher": "장재원", "name": "[LIVE] 대수·미적분Ⅰ 정규", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0020", "academy": "daechi_sdij", "subject": "수학", "teacher": "남지현", "name": "[LIVE] 확률과통계 서바이벌 정규", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0021", "academy": "daechi_sdij", "subject": "수학", "teacher": "안가람", "name": "[LIVE] 확률과통계 서바이벌 정규", "day": 4, "start": "18:30", "end": "22:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0022", "academy": "daechi_sdij", "subject": "수학", "teacher": "남지현", "name": "[LIVE] 대수·미적분Ⅰ 서바이벌 정규", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0023", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "[LIVE] 대수·미적분Ⅰ 서바이벌 정규", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0024", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "[LIVE] 대수·미적분Ⅰ 서바이벌 정규", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0025", "academy": "daechi_sdij", "subject": "수학", "teacher": "안가람", "name": "[LIVE] 대수·미적분Ⅰ 서바이벌 정규", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0026", "academy": "daechi_sdij", "subject": "수학", "teacher": "이동준", "name": "[LIVE] 대수·미적분Ⅰ 서바이벌 정규", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0027", "academy": "daechi_sdij", "subject": "수학", "teacher": "이동준", "name": "[LIVE] 대수·미적분Ⅰ 서바이벌 정규", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0028", "academy": "daechi_sdij", "subject": "수학", "teacher": "최지욱", "name": "[LIVE] 대수·미적분Ⅰ 서바이벌 정규", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0029", "academy": "daechi_sdij", "subject": "수학", "teacher": "최지욱", "name": "[LIVE] 대수·미적분Ⅰ 서바이벌 정규", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0030", "academy": "daechi_sdij", "subject": "수학", "teacher": "강기원", "name": "[LIVE] 확률과통계 특강", "day": 1, "start": "18:30", "end": "22:00", "open": "1/5 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0031", "academy": "daechi_sdij", "subject": "수학", "teacher": "김현우", "name": "[LIVE] 확률과통계 특강", "day": 0, "start": "18:30", "end": "22:00", "open": "1/11 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0032", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "[LIVE] 확률과통계 특강", "day": 4, "start": "18:30", "end": "22:00", "open": "1/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0033", "academy": "daechi_sdij", "subject": "수학", "teacher": "안가람", "name": "[LIVE] 확률과통계 특강", "day": 5, "start": "09:00", "end": "12:30", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0034", "academy": "daechi_sdij", "subject": "수학", "teacher": "이동준", "name": "[LIVE] 확률과통계 특강", "day": 0, "start": "13:30", "end": "17:00", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0035", "academy": "daechi_sdij", "subject": "수학", "teacher": "장재원", "name": "[LIVE] 확률과통계 특강", "day": 6, "start": "09:00", "end": "12:30", "open": "2/21 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0036_3", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "[LIVE] 대수 특강", "day": 3, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0036_4", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "[LIVE] 대수 특강", "day": 4, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0036_5", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "[LIVE] 대수 특강", "day": 5, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0036_6", "academy": "daechi_sdij", "subject": "수학", "teacher": "박종민", "name": "[LIVE] 대수 특강", "day": 6, "start": "18:00", "end": "21:30", "open": "12/17 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0037", "academy": "daechi_sdij", "subject": "수학", "teacher": "안가람", "name": "[LIVE] 미적분Ⅱ 특강", "day": 6, "start": "18:30", "end": "22:00", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0038", "academy": "daechi_sdij", "subject": "영어", "teacher": "김동하", "name": "[LIVE] 영어 정규", "day": 1, "start": "18:30", "end": "22:00", "open": "12/29 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0039", "academy": "daechi_sdij", "subject": "영어", "teacher": "김글로(조정호)", "name": "[LIVE] 영어 서바이벌 정규", "day": 1, "start": "18:30", "end": "22:00", "open": "12/29 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0040", "academy": "daechi_sdij", "subject": "영어", "teacher": "김기병", "name": "[LIVE] 영어 서바이벌 정규", "day": 1, "start": "18:30", "end": "22:00", "open": "12/29 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0041", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "강준호", "name": "[LIVE] 통합과학 서바이벌 정규", "day": 4, "start": "18:30", "end": "22:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0042", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "강준호", "name": "[LIVE] 통합과학 서바이벌 정규", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0043", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "김강민", "name": "[LIVE] 통합과학 서바이벌 정규", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0044", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "김연호", "name": "[LIVE] 통합과학 서바이벌 정규", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0045", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "박선", "name": "[LIVE] 통합과학 서바이벌 정규", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0046", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "박선", "name": "[LIVE] 통합과학 서바이벌 정규", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0047", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "변춘수", "name": "[LIVE] 통합과학 서바이벌 정규", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0048", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "현정훈", "name": "[LIVE] 통합과학 서바이벌 정규", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0049", "academy": "daechi_sdij", "subject": "통합과학", "teacher": "현정훈", "name": "[LIVE] 통합과학 서바이벌 정규", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0050", "academy": "daechi_sdij", "subject": "통합사회", "teacher": "김미향·이승헌", "name": "[LIVE] 통합사회 서바이벌 정규", "day": 0, "start": "18:20", "end": "22:00", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0051", "academy": "daechi_sdij", "subject": "통합사회", "teacher": "문서연", "name": "[LIVE] 통합사회 서바이벌 정규", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0052", "academy": "daechi_sdij", "subject": "논술", "teacher": "서지현", "name": "[LIVE] 수리논술 정규", "day": 5, "start": "13:30", "end": "17:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0053", "academy": "daechi_sdij", "subject": "논술", "teacher": "여상진", "name": "[LIVE] 수리논술 정규", "day": 5, "start": "18:30", "end": "22:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0054", "academy": "daechi_sdij", "subject": "논술", "teacher": "우주설", "name": "[LIVE] 수리논술 정규", "day": 5, "start": "09:00", "end": "12:30", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dsl_0055", "academy": "daechi_sdij", "subject": "논술", "teacher": "김기원", "name": "[LIVE] 수리논술 특강", "day": 6, "start": "09:00", "end": "12:30", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0001", "academy": "bundang_sdij", "subject": "국어", "teacher": "강은양", "name": "수능 국어 서바이벌 정규반", "day": 2, "start": "18:30", "end": "22:00", "open": "12/23 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0002", "academy": "bundang_sdij", "subject": "국어", "teacher": "서준혁", "name": "수능 국어 서바이벌 정규반", "day": 4, "start": "18:30", "end": "22:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0003", "academy": "bundang_sdij", "subject": "국어", "teacher": "심찬우", "name": "수능 국어 서바이벌 정규반", "day": 3, "start": "18:30", "end": "22:00", "open": "12/31 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0004", "academy": "bundang_sdij", "subject": "국어", "teacher": "현유찬", "name": "수능 국어 서바이벌 정규반 (시대인재 프리미엄 팀수업·상적표 3등급 or 내신 2등급 이내)", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0005", "academy": "bundang_sdij", "subject": "국어", "teacher": "현유찬", "name": "[특강] 수능 문법 (5회)", "day": 1, "start": "14:00", "end": "17:00", "open": "1/5 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0006", "academy": "bundang_sdij", "subject": "수학", "teacher": "강철중", "name": "[특강] 확률과 통계 (6회)", "day": 2, "start": "13:30", "end": "17:00", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0007", "academy": "bundang_sdij", "subject": "수학", "teacher": "권구승", "name": "[특강] 확률과 통계 (8회)", "day": 3, "start": "18:30", "end": "22:00", "open": "1/7 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0008", "academy": "bundang_sdij", "subject": "수학", "teacher": "장재원", "name": "[특강] 확률과 통계 (7회)", "day": 2, "start": "18:30", "end": "22:00", "open": "12/30 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0009", "academy": "bundang_sdij", "subject": "영어", "teacher": "강승연", "name": "[정규] 수능 영어 정규반", "day": 0, "start": "18:30", "end": "22:00", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0010", "academy": "bundang_sdij", "subject": "영어", "teacher": "김기범", "name": "[정규] 수능 영어 정규반", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0011", "academy": "bundang_sdij", "subject": "영어", "teacher": "한세빈", "name": "[정규] 수능 영어 정규반", "day": 1, "start": "18:30", "end": "22:00", "open": "12/29 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0012", "academy": "bundang_sdij", "subject": "수학", "teacher": "장재원", "name": "[정규] 대수·미적분1 시대인재 정규반 (11주)", "day": 3, "start": "18:30", "end": "22:00", "open": "12/24 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0013", "academy": "bundang_sdij", "subject": "수학", "teacher": "강철중", "name": "[정규] 대수·미적분1 서바이벌 정규반 AC 200 (1순환·11주)", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0014", "academy": "bundang_sdij", "subject": "수학", "teacher": "권구승", "name": "[정규] 대수·미적분1 서바이벌 정규반 (11주)", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0015", "academy": "bundang_sdij", "subject": "수학", "teacher": "이동준", "name": "[정규] 대수·미적분1 서바이벌 정규반 (확통 테마40 / DISTILL 99)", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0016_0", "academy": "bundang_sdij", "subject": "수학", "teacher": "무미란", "name": "[특강] 수학 윈터 스파르타 (1/4~2/12·25회·클리닉 13:30-17:00)", "day": 0, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0016_1", "academy": "bundang_sdij", "subject": "수학", "teacher": "무미란", "name": "[특강] 수학 윈터 스파르타 (1/4~2/12·25회·클리닉 13:30-17:00)", "day": 1, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0016_2", "academy": "bundang_sdij", "subject": "수학", "teacher": "무미란", "name": "[특강] 수학 윈터 스파르타 (1/4~2/12·25회·클리닉 13:30-17:00)", "day": 2, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0016_3", "academy": "bundang_sdij", "subject": "수학", "teacher": "무미란", "name": "[특강] 수학 윈터 스파르타 (1/4~2/12·25회·클리닉 13:30-17:00)", "day": 3, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0016_4", "academy": "bundang_sdij", "subject": "수학", "teacher": "무미란", "name": "[특강] 수학 윈터 스파르타 (1/4~2/12·25회·클리닉 13:30-17:00)", "day": 4, "start": "09:00", "end": "12:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0017", "academy": "bundang_sdij", "subject": "통합과학", "teacher": "박선", "name": "[정규] 통합과학 서바이벌 정규반 (통과1+통과2 1순환·12주)", "day": 4, "start": "18:30", "end": "22:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0018", "academy": "bundang_sdij", "subject": "통합과학", "teacher": "변준수", "name": "[정규] 통합과학 서바이벌 정규반", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0019", "academy": "bundang_sdij", "subject": "통합과학", "teacher": "현정훈", "name": "[정규] 통합과학 서바이벌 정규반", "day": 0, "start": "18:30", "end": "22:00", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0020", "academy": "bundang_sdij", "subject": "통합사회", "teacher": "김미향·이승헌", "name": "[정규] 통합사회 서바이벌 정규반", "day": 5, "start": "18:20", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0021_5", "academy": "bundang_sdij", "subject": "통합사회", "teacher": "손원철", "name": "[특강] 통합사회 12월 단기특강 (2회)", "day": 5, "start": "13:30", "end": "17:00", "open": "12/19 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0021_6", "academy": "bundang_sdij", "subject": "통합사회", "teacher": "손원철", "name": "[특강] 통합사회 12월 단기특강 (2회)", "day": 6, "start": "13:30", "end": "17:00", "open": "12/19 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0022", "academy": "bundang_sdij", "subject": "논술", "teacher": "여상진", "name": "[정규] 수리논술", "day": 1, "start": "18:30", "end": "22:00", "open": "1/5 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0023", "academy": "bundang_sdij", "subject": "논술", "teacher": "김태훈", "name": "[정규] 수리논술 (팀수업)", "day": 5, "start": "13:00", "end": "16:30", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0024", "academy": "bundang_sdij", "subject": "논술", "teacher": "김윤현", "name": "[정규] 인문논술", "day": 2, "start": "18:00", "end": "22:00", "open": "12/30 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0025", "academy": "bundang_sdij", "subject": "논술", "teacher": "오지연", "name": "[정규] 인문논술 (팀수업)", "day": 5, "start": "09:00", "end": "13:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0026", "academy": "bundang_sdij", "subject": "물리학", "teacher": "윤정식", "name": "[특강] 전자기와 양자 (6회)", "day": 3, "start": "14:00", "end": "17:00", "open": "1/7 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0027", "academy": "bundang_sdij", "subject": "화학", "teacher": "이윤희", "name": "[특강] 화학 반응의 세계 (6회)", "day": 2, "start": "10:00", "end": "13:00", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0028", "academy": "bundang_sdij", "subject": "생명과학", "teacher": "차연", "name": "[특강] 생물의 유전 (8회)", "day": 4, "start": "14:00", "end": "17:00", "open": "1/8 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0029", "academy": "bundang_sdij", "subject": "생명과학", "teacher": "차연", "name": "[특강] 세포와 물질대사 핵심 (6회)", "day": 4, "start": "18:30", "end": "21:30", "open": "1/8 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0030_0", "academy": "bundang_sdij", "subject": "수학", "teacher": "김성훈", "name": "[특강] 미적분2(실력) 11회 · 방학 전 4회", "day": 0, "start": "18:00", "end": "21:30", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0030_4", "academy": "bundang_sdij", "subject": "수학", "teacher": "김성훈", "name": "[특강] 미적분2(실력) 11회 · 방학 전 4회", "day": 4, "start": "18:00", "end": "21:30", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0031", "academy": "bundang_sdij", "subject": "수학", "teacher": "김성훈", "name": "[특강] 미적분2(실력) 11회 · 방학 중 7회", "day": 2, "start": "09:30", "end": "13:00", "open": "1/13 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0032", "academy": "bundang_sdij", "subject": "수학", "teacher": "노영수", "name": "[특강] 미적분2(기본) (8회)", "day": 5, "start": "18:00", "end": "21:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0033", "academy": "bundang_sdij", "subject": "수학", "teacher": "한승수", "name": "[특강] 확률과 통계(기본+실력) (7회)", "day": 6, "start": "13:30", "end": "17:00", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0034_0", "academy": "bundang_sdij", "subject": "수학", "teacher": "김대원", "name": "[특강] 확률과 통계 단기 스파르타 (5회)", "day": 0, "start": "09:30", "end": "13:00", "open": "2/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0034_1", "academy": "bundang_sdij", "subject": "수학", "teacher": "김대원", "name": "[특강] 확률과 통계 단기 스파르타 (5회)", "day": 1, "start": "09:30", "end": "13:00", "open": "2/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0034_2", "academy": "bundang_sdij", "subject": "수학", "teacher": "김대원", "name": "[특강] 확률과 통계 단기 스파르타 (5회)", "day": 2, "start": "09:30", "end": "13:00", "open": "2/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0034_3", "academy": "bundang_sdij", "subject": "수학", "teacher": "김대원", "name": "[특강] 확률과 통계 단기 스파르타 (5회)", "day": 3, "start": "09:30", "end": "13:00", "open": "2/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bs_0034_4", "academy": "bundang_sdij", "subject": "수학", "teacher": "김대원", "name": "[특강] 확률과 통계 단기 스파르타 (5회)", "day": 4, "start": "09:30", "end": "13:00", "open": "2/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0001", "academy": "bundang_daechan", "subject": "국어", "teacher": "김기리", "name": "수능 국어 정규반 (10회)", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0002", "academy": "bundang_daechan", "subject": "국어", "teacher": "김민찬", "name": "수능 국어 정규반 (10회·필수 클리닉 월 21:00-22:00)", "day": 0, "start": "18:00", "end": "21:00", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0003", "academy": "bundang_daechan", "subject": "수학", "teacher": "권구승", "name": "대수+미적분1 서바이벌 정규반 (PHYSICAL 보통)", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0004", "academy": "bundang_daechan", "subject": "수학", "teacher": "황석진", "name": "대수+미적분1 서바이벌 정규반 (실전 수능 개념)", "day": 2, "start": "18:30", "end": "22:00", "open": "12/30 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0005", "academy": "bundang_daechan", "subject": "수학", "teacher": "권구승", "name": "[특강] 확률과 통계 (8주)", "day": 3, "start": "14:00", "end": "17:30", "open": "1/7 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0006", "academy": "bundang_daechan", "subject": "수학", "teacher": "황석진", "name": "[특강] 확률과 통계 (7주)", "day": 4, "start": "09:00", "end": "12:30", "open": "1/8 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0007", "academy": "bundang_daechan", "subject": "영어", "teacher": "강승연", "name": "수능 영어 정규반 (시즌01 ATTITUDE)", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0008", "academy": "bundang_daechan", "subject": "영어", "teacher": "김재율", "name": "수능 영어 정규반 (10회·클리닉 화 21:00-22:00 또는 토 18:00-20:00)", "day": 1, "start": "18:00", "end": "21:00", "open": "1/5 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0009", "academy": "bundang_daechan", "subject": "영어", "teacher": "김재율", "name": "수능 영어 정규반 (10회·클리닉 화 21:00-22:00 또는 토 18:00-20:00)", "day": 5, "start": "14:00", "end": "17:00", "open": "1/9 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0010", "academy": "bundang_daechan", "subject": "통합과학", "teacher": "정채영", "name": "통합과학 서바이벌 정규반 (최상위반·고2 모의고사 성적표 제출)", "day": 2, "start": "18:30", "end": "22:00", "open": "12/30 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0011", "academy": "bundang_daechan", "subject": "통합과학", "teacher": "정채영", "name": "통합과학 서바이벌 정규반 (최상위반·고2 모의고사 성적표 제출)", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0012", "academy": "bundang_daechan", "subject": "통합과학", "teacher": "최은석", "name": "수능 통합과학 (TEAM NSC)", "day": 1, "start": "18:30", "end": "22:00", "open": "12/29 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0013", "academy": "bundang_daechan", "subject": "통합과학", "teacher": "최상원", "name": "수능 통합과학 (기본·심화·실전)", "day": 5, "start": "14:00", "end": "17:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0014", "academy": "bundang_daechan", "subject": "통합사회", "teacher": "김현수", "name": "수능 통합사회", "day": 3, "start": "18:30", "end": "22:00", "open": "12/31 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0015", "academy": "bundang_daechan", "subject": "논술", "teacher": "김태훈", "name": "수리논술 정규반 (8회·클리닉 12:30-13:30)", "day": 6, "start": "13:30", "end": "17:00", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0016", "academy": "bundang_daechan", "subject": "수학", "teacher": "안현철", "name": "[내신] 미적분2 정규반 (11회·2월 4일·11일 목 09:00-12:30 추가)", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0017_0", "academy": "bundang_daechan", "subject": "수학", "teacher": "전정훈", "name": "[내신] 미적분2 정규반 (12회·클리닉 화·수·금 14:00-17:00 / 일 10:00-13:00)", "day": 0, "start": "13:30", "end": "17:00", "open": "1/7 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0017_3", "academy": "bundang_daechan", "subject": "수학", "teacher": "전정훈", "name": "[내신] 미적분2 정규반 (12회·클리닉 화·수·금 14:00-17:00 / 일 10:00-13:00)", "day": 3, "start": "13:30", "end": "17:00", "open": "1/7 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0018", "academy": "bundang_daechan", "subject": "수학", "teacher": "전정훈", "name": "[내신] 확률과 통계 내신 정규반 (8회)", "day": 2, "start": "13:30", "end": "17:00", "open": "1/13 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0019_0", "academy": "bundang_daechan", "subject": "수학", "teacher": "전정훈", "name": "[내신] 기하 내신 정규반 (6회)", "day": 0, "start": "09:30", "end": "13:00", "open": "2/15 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0019_2", "academy": "bundang_daechan", "subject": "수학", "teacher": "전정훈", "name": "[내신] 기하 내신 정규반 (6회)", "day": 2, "start": "09:30", "end": "13:00", "open": "2/15 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0019_4", "academy": "bundang_daechan", "subject": "수학", "teacher": "전정훈", "name": "[내신] 기하 내신 정규반 (6회)", "day": 4, "start": "09:30", "end": "13:00", "open": "2/15 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0020", "academy": "bundang_daechan", "subject": "물리학", "teacher": "윤정식", "name": "[진로] 역학과 에너지 (8회)", "day": 6, "start": "18:30", "end": "21:30", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0021", "academy": "bundang_daechan", "subject": "물리학", "teacher": "이혁재", "name": "[진로] 물질과 에너지 (7회)", "day": 4, "start": "14:00", "end": "17:00", "open": "1/15 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0022", "academy": "bundang_daechan", "subject": "화학", "teacher": "이혁재", "name": "[진로] 화학 반응의 세계 (7회)", "day": 1, "start": "09:00", "end": "12:00", "open": "1/12 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dc_0023", "academy": "bundang_daechan", "subject": "생명과학", "teacher": "최은석", "name": "[진로] 생물의 유전 (6회·주요 단원)", "day": 3, "start": "09:00", "end": "12:00", "open": "1/14 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dg_0001", "academy": "bundang_dugak", "subject": "국어", "teacher": "김승리", "name": "[정규] 국어 정규반 : ALL OF KICE (이원화·8주)", "day": 4, "start": "18:30", "end": "22:00", "open": "1/1 개강", "status": "마감(대기신청)", "statusKind": "warn", "note": ""}, {"id": "dg_0002", "academy": "bundang_dugak", "subject": "국어", "teacher": "정석민", "name": "[정규] 정석 국어 정규반 : 시즌1", "day": 2, "start": "18:30", "end": "22:00", "open": "12/23 개강", "status": "접수 확인 필요", "statusKind": "info", "note": ""}, {"id": "dg_0003", "academy": "bundang_dugak", "subject": "국어", "teacher": "김지훈", "name": "[특강] 화법과 언어(문법) (8주)", "day": 2, "start": "14:00", "end": "17:00", "open": "1/6 개강", "status": "접수 확인 필요", "statusKind": "info", "note": ""}, {"id": "dg_0004", "academy": "bundang_dugak", "subject": "영어", "teacher": "백정현", "name": "[정규] 시험 최적화 수업 시즌1 – TEST 트레이닝 (8주)", "day": 1, "start": "19:00", "end": "22:00", "open": "12/29 개강", "status": "접수 확인 필요", "statusKind": "info", "note": ""}, {"id": "dg_0005", "academy": "bundang_dugak", "subject": "수학", "teacher": "김도혁", "name": "[정규] 대수·미적I 시즌1 : DOCTRINE (10주)", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "접수 확인 필요", "statusKind": "info", "note": ""}, {"id": "dg_0006", "academy": "bundang_dugak", "subject": "수학", "teacher": "손승연", "name": "[정규] 대수·미적분I 시즌1 : 오개념을 손절하다 (11주)", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "접수 확인 필요", "statusKind": "info", "note": ""}, {"id": "dg_0007", "academy": "bundang_dugak", "subject": "수학", "teacher": "김도혁", "name": "[특강] 확률과 통계 : BOOTCAMP (9회)", "day": 5, "start": "14:00", "end": "17:30", "open": "1/2 개강", "status": "접수 확인 필요", "statusKind": "info", "note": ""}, {"id": "dg_0008", "academy": "bundang_dugak", "subject": "통합과학", "teacher": "정석준", "name": "[정규] 통합과학 정규 이과반 (이원화·16주)", "day": 3, "start": "18:30", "end": "22:00", "open": "12/24 개강", "status": "접수 확인 필요", "statusKind": "info", "note": ""}, {"id": "dg_0009", "academy": "bundang_dugak", "subject": "통합사회", "teacher": "김소정", "name": "[정규] 통합사회 시즌1 : 열린사회 Open SoSight (12주)", "day": 0, "start": "18:30", "end": "22:00", "open": "12/28 개강", "status": "접수 확인 필요", "statusKind": "info", "note": ""}, {"id": "dg_0010", "academy": "bundang_dugak", "subject": "통합사회", "teacher": "임현철", "name": "[정규] 불만제로 로드맵 1. 개념 완성 (12주)", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "접수 확인 필요", "statusKind": "info", "note": ""}, {"id": "bm_0001", "academy": "bundang_myeongin", "subject": "국어", "teacher": "강병기", "name": "[2027 고3 수능 국어] 문제 풀이 전략 「개안」", "day": 4, "start": "18:00", "end": "22:00", "open": "1/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0002", "academy": "bundang_myeongin", "subject": "국어", "teacher": "강병기", "name": "[2027 수능국어] 문법의 기준", "day": 0, "start": "19:00", "end": "22:00", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0003", "academy": "bundang_myeongin", "subject": "국어", "teacher": "강병기", "name": "[2027 고3 수능 국어] 문제 풀이 전략 「개안」 일 (금 18:00-22:00 병행)", "day": 6, "start": "18:00", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0004", "academy": "bundang_myeongin", "subject": "국어", "teacher": "박영호", "name": "[2027 수능 국어] 시즌1 Focus on KICE (1~2월)", "day": 5, "start": "18:30", "end": "22:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0005", "academy": "bundang_myeongin", "subject": "국어", "teacher": "박정현", "name": "[수능 국어] 1:1 약점보완 개별 수업/금", "day": 4, "start": "16:00", "end": "19:00", "open": "개별", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0006", "academy": "bundang_myeongin", "subject": "국어", "teacher": "박정현", "name": "[수능국어] 1:1 약점보완 개별 수업/목", "day": 3, "start": "17:00", "end": "20:00", "open": "개별", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0007", "academy": "bundang_myeongin", "subject": "국어", "teacher": "유대종", "name": "[2027 수능국어] 치열하게 독하게 (예약마감)", "day": 3, "start": "18:30", "end": "21:30", "open": "12/24 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0008", "academy": "bundang_myeongin", "subject": "국어", "teacher": "홍강일", "name": "2027 고3 국어 내신대비반", "day": 2, "start": "19:00", "end": "22:00", "open": "3월", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0009", "academy": "bundang_myeongin", "subject": "영어", "teacher": "권승호", "name": "2027 고3 수능 영어 안정적 2등급 완성반", "day": 5, "start": "18:30", "end": "22:00", "open": "1/9 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0010", "academy": "bundang_myeongin", "subject": "영어", "teacher": "김한나", "name": "2027 고3 수능영어 기초부터 심화까지 1등급 완성", "day": 5, "start": "10:00", "end": "13:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0011", "academy": "bundang_myeongin", "subject": "영어", "teacher": "이태림", "name": "2027 고3 수능영어 정규반", "day": 1, "start": "18:30", "end": "21:30", "open": "1/5 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0012", "academy": "bundang_myeongin", "subject": "수학", "teacher": "노정원", "name": "2027 고3 수능대비반(대수·미적분1) Season.1 (수·토)", "day": 2, "start": "18:00", "end": "21:30", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0013", "academy": "bundang_myeongin", "subject": "수학", "teacher": "노정원", "name": "2027 고3 수능대비반(대수·미적분1) Season.1 (수·토)", "day": 5, "start": "14:00", "end": "17:30", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0014", "academy": "bundang_myeongin", "subject": "수학", "teacher": "노정원", "name": "2027 수능 확률과 통계 개념/응용 8회 완성반", "day": 4, "start": "18:30", "end": "21:30", "open": "1/8 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0015_1", "academy": "bundang_myeongin", "subject": "수학", "teacher": "오미정", "name": "2027 수능 확률과 통계 개념 13회 특강", "day": 1, "start": "10:00", "end": "13:00", "open": "1/12 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0015_3", "academy": "bundang_myeongin", "subject": "수학", "teacher": "오미정", "name": "2027 수능 확률과 통계 개념 13회 특강", "day": 3, "start": "10:00", "end": "13:00", "open": "1/12 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0016", "academy": "bundang_myeongin", "subject": "수학", "teacher": "오미정", "name": "[2027 정시 준비] 개인별 진도반(전범위)", "day": 0, "start": "18:30", "end": "22:00", "open": "3월", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0017", "academy": "bundang_myeongin", "subject": "수학", "teacher": "윤지영", "name": "2027 수능 수학 정규 대수·미적분Ⅰ 문제풀이반", "day": 5, "start": "18:30", "end": "22:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0018", "academy": "bundang_myeongin", "subject": "수학", "teacher": "윤지영", "name": "2027 수능 수학 정규 대수·미적분Ⅰ 개념 진도반 (수·토)", "day": 2, "start": "18:30", "end": "22:00", "open": "12/30 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0019", "academy": "bundang_myeongin", "subject": "수학", "teacher": "윤지영", "name": "2027 수능 수학 정규 대수·미적분Ⅰ 개념 진도반 (수·토)", "day": 5, "start": "09:30", "end": "13:00", "open": "12/30 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0020", "academy": "bundang_myeongin", "subject": "수학", "teacher": "윤지영", "name": "2027 수능 수학 정규 확률과 통계 정규반", "day": 5, "start": "14:00", "end": "17:30", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0021", "academy": "bundang_myeongin", "subject": "수학", "teacher": "차상현", "name": "2027 수능 미적분2 (16회 완성반·화·일)", "day": 1, "start": "13:30", "end": "17:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0022", "academy": "bundang_myeongin", "subject": "수학", "teacher": "차상현", "name": "2027 수능 미적분2 (16회 완성반·화·일)", "day": 6, "start": "17:30", "end": "21:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0023", "academy": "bundang_myeongin", "subject": "수학", "teacher": "차상현", "name": "2027 수능 대수+미적 개념완성 (12회)", "day": 1, "start": "18:00", "end": "22:00", "open": "12/29 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0024", "academy": "bundang_myeongin", "subject": "수학", "teacher": "차상현", "name": "2027 확률과 통계 (10회 특강)", "day": 6, "start": "13:30", "end": "16:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0025", "academy": "bundang_myeongin", "subject": "생명과학", "teacher": "김진태", "name": "[2027 진로선택] 생물의 유전", "day": 5, "start": "19:30", "end": "22:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0026", "academy": "bundang_myeongin", "subject": "생명과학", "teacher": "김진태", "name": "[2027 진로선택] 세포와 물질대사", "day": 5, "start": "17:00", "end": "19:30", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0027", "academy": "bundang_myeongin", "subject": "통합과학", "teacher": "김진태", "name": "[2027 DAB] 수능 통합과학 시즌1", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0028", "academy": "bundang_myeongin", "subject": "통합과학", "teacher": "남궁원", "name": "2027 통합과학 전 범위 실전 개념완성 (12회)", "day": 0, "start": "18:30", "end": "22:00", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0029", "academy": "bundang_myeongin", "subject": "통합과학", "teacher": "정성태", "name": "2027 수능대비 통합과학 개념완성 (12회 시즌1)", "day": 5, "start": "18:30", "end": "22:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0030", "academy": "bundang_myeongin", "subject": "통합사회", "teacher": "변민재", "name": "2027 수능 대비 통합사회 전 범위 개념 정리 (10회 특강)", "day": 0, "start": "18:30", "end": "21:30", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0031", "academy": "bundang_myeongin", "subject": "통합사회", "teacher": "변민재", "name": "2027 수능 대비 통합사회 전 범위 개념 정리 (10회 특강·월 18:30-21:30 병행)", "day": 6, "start": "10:00", "end": "13:00", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0032", "academy": "bundang_myeongin", "subject": "통합사회", "teacher": "이지영", "name": "2027 수능 고3 통합사회 시즌1 (예약마감)", "day": 4, "start": "18:30", "end": "22:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0033", "academy": "bundang_myeongin", "subject": "기타", "teacher": "윤여숙", "name": "2027 수능대비 수능 한국사 전범위 스피드 완성 (1회 특강)", "day": 1, "start": "18:00", "end": "22:00", "open": "2/23 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0034", "academy": "bundang_myeongin", "subject": "논술", "teacher": "김재호", "name": "2027 인문 논술의 이론 및 기초과정1", "day": 6, "start": "18:00", "end": "22:00", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0035", "academy": "bundang_myeongin", "subject": "논술", "teacher": "김재호", "name": "2027 인문 논술의 이론 및 기초과정1", "day": 6, "start": "13:30", "end": "17:30", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "bm_0036", "academy": "bundang_myeongin", "subject": "논술", "teacher": "김재호", "name": "2027 인문 논술의 이론 및 기초과정1", "day": 5, "start": "18:00", "end": "22:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0001", "academy": "daechi_myeongin", "subject": "국어", "teacher": "강동현", "name": "수능국어", "day": 3, "start": "18:00", "end": "22:00", "open": "12/31 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0002", "academy": "daechi_myeongin", "subject": "국어", "teacher": "구제범", "name": "수능국어 시즌1", "day": 1, "start": "18:00", "end": "21:30", "open": "12/29 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0003", "academy": "daechi_myeongin", "subject": "국어", "teacher": "심성보", "name": "수능국어 시즌1", "day": 4, "start": "18:00", "end": "21:30", "open": "1/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0004", "academy": "daechi_myeongin", "subject": "국어", "teacher": "유대종", "name": "[LIVE] 수능국어 인셉션 (라이브반·영상반)", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0005", "academy": "daechi_myeongin", "subject": "국어", "teacher": "유대종", "name": "수능국어 인셉션 (현강·예약마감)", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0006", "academy": "daechi_myeongin", "subject": "국어", "teacher": "유현주", "name": "수능국어 시즌1", "day": 6, "start": "14:00", "end": "17:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0007", "academy": "daechi_myeongin", "subject": "영어", "teacher": "김동하", "name": "수능영어 시즌1 (마감·대기자예약)", "day": 3, "start": "18:30", "end": "22:00", "open": "12/31 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0008", "academy": "daechi_myeongin", "subject": "영어", "teacher": "유청훈", "name": "수능영어 시즌1", "day": 2, "start": "19:00", "end": "22:00", "open": "12/30 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0009", "academy": "daechi_myeongin", "subject": "영어", "teacher": "주혜연", "name": "수능영어 시즌1", "day": 5, "start": "19:00", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0010", "academy": "daechi_myeongin", "subject": "영어", "teacher": "최은정", "name": "수능영어 시즌1 절대영도", "day": 4, "start": "18:30", "end": "22:00", "open": "12/25 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0011_2", "academy": "daechi_myeongin", "subject": "수학", "teacher": "김부식", "name": "숙명3 수학 수능/내신반", "day": 2, "start": "18:00", "end": "22:00", "open": "12/16 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0011_5", "academy": "daechi_myeongin", "subject": "수학", "teacher": "김부식", "name": "숙명3 수학 수능/내신반", "day": 5, "start": "18:00", "end": "22:00", "open": "12/16 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0012", "academy": "daechi_myeongin", "subject": "수학", "teacher": "김성빈", "name": "수능수학 확률과 통계 특강 (8회)", "day": 4, "start": "09:00", "end": "13:00", "open": "1/8 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0013", "academy": "daechi_myeongin", "subject": "수학", "teacher": "김성빈", "name": "수능수학 대수·미적 (수)", "day": 2, "start": "18:30", "end": "22:00", "open": "12/30 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0014", "academy": "daechi_myeongin", "subject": "수학", "teacher": "김성빈", "name": "수능수학 대수·미적 (월)", "day": 0, "start": "18:30", "end": "22:00", "open": "12/28 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0015", "academy": "daechi_myeongin", "subject": "수학", "teacher": "선승범", "name": "수능수학 대수(수열)+확통", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0016", "academy": "daechi_myeongin", "subject": "수학", "teacher": "선승범", "name": "수능수학 대수+미적분", "day": 5, "start": "09:00", "end": "12:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0017", "academy": "daechi_myeongin", "subject": "수학", "teacher": "오르새", "name": "수능수학 대수+미적1 개념에센스", "day": 4, "start": "18:30", "end": "22:00", "open": "1/1 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0018_1", "academy": "daechi_myeongin", "subject": "수학", "teacher": "이보람", "name": "개별맞춤 수능 클리닉 (6명 소수정예반·현고2)", "day": 1, "start": "18:00", "end": "22:00", "open": "12/22 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0018_2", "academy": "daechi_myeongin", "subject": "수학", "teacher": "이보람", "name": "개별맞춤 수능 클리닉 (6명 소수정예반·현고2)", "day": 2, "start": "18:00", "end": "22:00", "open": "12/22 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0018_3", "academy": "daechi_myeongin", "subject": "수학", "teacher": "이보람", "name": "개별맞춤 수능 클리닉 (6명 소수정예반·현고2)", "day": 3, "start": "18:00", "end": "22:00", "open": "12/22 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0018_4", "academy": "daechi_myeongin", "subject": "수학", "teacher": "이보람", "name": "개별맞춤 수능 클리닉 (6명 소수정예반·현고2)", "day": 4, "start": "18:00", "end": "22:00", "open": "12/22 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0018_6", "academy": "daechi_myeongin", "subject": "수학", "teacher": "이보람", "name": "개별맞춤 수능 클리닉 (6명 소수정예반·현고2)", "day": 6, "start": "18:00", "end": "22:00", "open": "12/22 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0019", "academy": "daechi_myeongin", "subject": "수학", "teacher": "이종석", "name": "수능수학 확률과 통계", "day": 3, "start": "18:00", "end": "22:00", "open": "1/7 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0020", "academy": "daechi_myeongin", "subject": "수학", "teacher": "이종석", "name": "수능수학 대수+미적분 (화·토)", "day": 1, "start": "18:00", "end": "22:00", "open": "1/5 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0021", "academy": "daechi_myeongin", "subject": "수학", "teacher": "이종석", "name": "수능수학 대수+미적분 (화·토)", "day": 5, "start": "18:00", "end": "22:00", "open": "1/5 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0022", "academy": "daechi_myeongin", "subject": "수학", "teacher": "차영진", "name": "수능수학 새수능 실전개념완성", "day": 6, "start": "18:30", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0023", "academy": "daechi_myeongin", "subject": "통합과학", "teacher": "남궁원", "name": "통합과학 실전개념완성", "day": 6, "start": "13:30", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0024", "academy": "daechi_myeongin", "subject": "통합과학", "teacher": "신민", "name": "통합과학 시즌1", "day": 6, "start": "10:00", "end": "13:00", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0025", "academy": "daechi_myeongin", "subject": "통합과학", "teacher": "양서현", "name": "통합과학 개념완성", "day": 6, "start": "18:00", "end": "21:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0026", "academy": "daechi_myeongin", "subject": "통합과학", "teacher": "윤봉희", "name": "통합과학 시즌1 (월·금)", "day": 0, "start": "18:00", "end": "21:00", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0027", "academy": "daechi_myeongin", "subject": "통합과학", "teacher": "윤봉희", "name": "통합과학 시즌1 (월·금)", "day": 4, "start": "18:00", "end": "21:00", "open": "1/4 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0028", "academy": "daechi_myeongin", "subject": "통합과학", "teacher": "이규철", "name": "통합과학 개념완성", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0029", "academy": "daechi_myeongin", "subject": "화학", "teacher": "이상희", "name": "화학 물질과 에너지", "day": 6, "start": "14:00", "end": "17:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0030", "academy": "daechi_myeongin", "subject": "통합과학", "teacher": "정성태", "name": "통합과학 개념완성", "day": 5, "start": "13:30", "end": "17:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0031", "academy": "daechi_myeongin", "subject": "통합사회", "teacher": "이지영", "name": "통합사회 (일 9:00·예약마감)", "day": 6, "start": "09:00", "end": "12:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0032", "academy": "daechi_myeongin", "subject": "통합사회", "teacher": "이지영", "name": "통합사회 (일 2:00·예약마감)", "day": 6, "start": "14:00", "end": "17:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0033", "academy": "daechi_myeongin", "subject": "통합사회", "teacher": "이지영", "name": "통합사회 (토 6:30·예약마감)", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0034", "academy": "daechi_myeongin", "subject": "통합사회", "teacher": "이지영", "name": "통합사회 (토 2:00·예약마감)", "day": 5, "start": "14:00", "end": "17:30", "open": "12/26 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0035", "academy": "daechi_myeongin", "subject": "통합사회", "teacher": "혁명", "name": "통합사회 혁명전야", "day": 6, "start": "18:30", "end": "21:30", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0036", "academy": "daechi_myeongin", "subject": "논술", "teacher": "신용화", "name": "수리논술 실력도약반 ASCEND", "day": 5, "start": "09:30", "end": "13:00", "open": "1/9 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0037", "academy": "daechi_myeongin", "subject": "논술", "teacher": "신용화", "name": "수리논술 최상위권 집중반 PINNACLE", "day": 5, "start": "08:30", "end": "12:00", "open": "1/9 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0038", "academy": "daechi_myeongin", "subject": "논술", "teacher": "이보람", "name": "28학년도 의치약대·상위권대 수리논술 (개별맞춤 6명)", "day": 6, "start": "19:00", "end": "22:00", "open": "12/27 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0039", "academy": "daechi_myeongin", "subject": "논술", "teacher": "김경민", "name": "인문논술", "day": 2, "start": "18:00", "end": "21:30", "open": "1/6 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0040", "academy": "daechi_myeongin", "subject": "논술", "teacher": "김경민", "name": "인문논술", "day": 6, "start": "18:00", "end": "21:30", "open": "1/3 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "dm_0041", "academy": "daechi_myeongin", "subject": "논술", "teacher": "이호연", "name": "인문논술", "day": 5, "start": "18:00", "end": "22:00", "open": "1/2 개강", "status": "개설 확인", "statusKind": "info", "note": ""}, {"id": "yd_0001", "academy": "yoondoyoung", "subject": "통합과학", "teacher": "윤도영", "name": "[2028 수능 대비 통합과학 1단계 개념반] 대면B반", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "마감(대기신청)", "statusKind": "warn", "note": ""}, {"id": "yd_0002", "academy": "yoondoyoung", "subject": "통합과학", "teacher": "윤도영", "name": "[2028 수능 대비 통합과학 1단계 개념반] 대면C반", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "마감(대기신청)", "statusKind": "warn", "note": ""}, {"id": "yd_0003", "academy": "yoondoyoung", "subject": "통합과학", "teacher": "윤도영", "name": "[2028 수능 대비 통합과학 1단계 개념반] 대면D반", "day": 6, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "마감(대기신청)", "statusKind": "warn", "note": ""}, {"id": "yd_0004", "academy": "yoondoyoung", "subject": "통합과학", "teacher": "윤도영", "name": "[2028 수능 대비 통합과학 1단계 개념반] 대면E반", "day": 6, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "마감(대기신청)", "statusKind": "warn", "note": ""}, {"id": "yd_0005", "academy": "yoondoyoung", "subject": "통합과학", "teacher": "윤도영", "name": "[LIVE] 2028 수능 대비 통합과학 1단계 개념반 라이브B반", "day": 5, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "마감(대기신청)", "statusKind": "warn", "note": ""}, {"id": "yd_0006", "academy": "yoondoyoung", "subject": "통합과학", "teacher": "윤도영", "name": "[LIVE] 2028 수능 대비 통합과학 1단계 개념반 라이브C반", "day": 5, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "마감(대기신청)", "statusKind": "warn", "note": ""}, {"id": "yd_0007", "academy": "yoondoyoung", "subject": "통합과학", "teacher": "윤도영", "name": "[LIVE] 2028 수능 대비 통합과학 1단계 개념반 라이브D반", "day": 6, "start": "13:30", "end": "17:00", "open": "12/26 개강", "status": "마감(대기신청)", "statusKind": "warn", "note": ""}, {"id": "yd_0008", "academy": "yoondoyoung", "subject": "통합과학", "teacher": "윤도영", "name": "[LIVE] 2028 수능 대비 통합과학 1단계 개념반 라이브E반", "day": 6, "start": "18:30", "end": "22:00", "open": "12/26 개강", "status": "마감(대기신청)", "statusKind": "warn", "note": ""}];
+
+const LS_CUSTOM_COURSES = "sieun_hub_custom_courses_v1";
+const LS_VERSIONS = "public_academy_hub_v1";
+const LS_ACTIVE_VER = "public_academy_active_v1";
+
+let currentMode = "catalog";
+let filterAcademy = "all";
+let filterSubject = "all";
+let filterDay = "all";
+let filterLiveOnly = false;
+let dayRange = "all";
+
+let customCourses = loadJSON(LS_CUSTOM_COURSES, []);
+let versions = loadJSON(LS_VERSIONS, null);
+let activeVerId = localStorage.getItem(LS_ACTIVE_VER) || "ver_1";
+
+if (!versions || !Array.isArray(versions) || versions.length === 0) {
+  versions = [
+    {
+      id: "ver_1",
+      name: "시간표 1",
+      blocks: []
+    }
+  ];
+  activeVerId = "ver_1";
+  localStorage.setItem(LS_VERSIONS, JSON.stringify(versions));
+  localStorage.setItem(LS_ACTIVE_VER, activeVerId);
+}
+
+function loadJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch { return fallback; }
+}
+function saveVersions() {
+  localStorage.setItem(LS_VERSIONS, JSON.stringify(versions));
+  localStorage.setItem(LS_ACTIVE_VER, activeVerId);
+}
+function allCourses() {
+  return [...BASE_COURSES, ...customCourses];
+}
+function getActiveVer() {
+  let v = versions.find(x => x.id === activeVerId);
+  if (!v) { v = versions[0]; activeVerId = v.id; }
+  return v;
+}
+function toMin(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+}
+function minToStr(m) {
+  const h = String(Math.floor(m / 60)).padStart(2, "0");
+  const mm = String(m % 60).padStart(2, "0");
+  return `${h}:${mm}`;
+}
+function courseToBlock(c) {
+  const acad = ACADEMIES.find(a => a.id === c.academy);
+  return {
+    id: "blk_" + c.id + "_" + Math.random().toString(36).slice(2, 6),
+    courseId: c.id,
+    title: `${c.teacher} (${c.subject})`,
+    sub: `${acad ? acad.name : ""} · ${c.name}`,
+    day: c.day,
+    start: c.start,
+    end: c.end,
+    color: SUBJ_COLOR[c.subject] || "slate",
+    isAcademy: true
+  };
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll(".mode-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === mode));
+  document.getElementById("viewCatalog").classList.toggle("hidden", mode !== "catalog");
+  document.getElementById("viewPlanner").classList.toggle("hidden", mode !== "planner");
+  if (mode === "planner") renderPlanner();
+  else renderCatalog();
+}
+
+function renderStats() {
+  const ver = getActiveVer();
+  document.getElementById("statCourses").textContent = allCourses().length;
+  document.getElementById("catalogCount").textContent = allCourses().length;
+  document.getElementById("plannerCount").textContent = ver.blocks.length;
+  const totalMin = ver.blocks.reduce((s, b) => s + Math.max(0, toMin(b.end) - toMin(b.start)), 0);
+  document.getElementById("statHours").textContent = (totalMin / 60).toFixed(1).replace(/\.0$/, "") + "h";
+  document.getElementById("bannerVerName").textContent = ver.name;
+}
+
+function renderFilterChips() {
+  const acadEl = document.getElementById("academyFilters");
+  acadEl.innerHTML = `<button class="chip ${filterAcademy === "all" ? "active" : ""}" onclick="setFilter('academy','all')">전체 학원(${ACADEMIES.length})</button>` +
+    ACADEMIES.map(a => `<button class="chip ${filterAcademy === a.id ? "active" : ""}" onclick="setFilter('academy','${a.id}')">${a.name}</button>`).join("");
+
+  const subjects = ["all", "수학", "국어", "영어", "통합과학", "통합사회", "생명과학", "화학", "물리학", "지구과학", "논술", "기타"];
+  const subjEl = document.getElementById("subjectFilters");
+  subjEl.innerHTML = subjects.map(s => `<button class="chip ${filterSubject === s ? "active" : ""}" onclick="setFilter('subject','${s}')">${s === "all" ? "전체 과목" : s}</button>`).join("");
+
+  const dayEl = document.getElementById("dayFilters");
+  dayEl.innerHTML = `<button class="chip ${filterLiveOnly ? "active" : ""}" onclick="toggleLiveFilter()">🔴 LIVE만 보기</button>` +
+    `<button class="chip ${filterDay === "all" ? "active" : ""}" onclick="setFilter('day','all')">전체 요일</button>` +
+    DAYS.map((d, i) => `<button class="chip ${filterDay === String(i) ? "active" : ""}" onclick="setFilter('day','${i}')">${d}요일</button>`).join("");
+}
+
+function toggleLiveFilter() { filterLiveOnly = !filterLiveOnly; renderFilterChips(); renderCatalog(); }
+function setFilter(kind, val) {
+  if (kind === "academy") filterAcademy = val;
+  if (kind === "subject") filterSubject = val;
+  if (kind === "day") filterDay = val;
+  renderFilterChips();
+  renderCatalog();
+}
+
+function findConflictsForCourse(course, ver) {
+  const s1 = toMin(course.start), e1 = toMin(course.end);
+  return ver.blocks.filter(b => b.courseId !== course.id && b.day === course.day && toMin(b.start) < e1 && toMin(b.end) > s1);
+}
+
+function renderCatalog() {
+  renderStats();
+  const ver = getActiveVer();
+  const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+  const container = document.getElementById("catalogContainer");
+
+  const filtered = allCourses().filter(c => {
+    if (filterAcademy !== "all" && c.academy !== filterAcademy) return false;
+    if (filterSubject !== "all" && c.subject !== filterSubject) return false;
+    if (filterDay !== "all" && String(c.day) !== filterDay) return false;
+    if (filterLiveOnly && !/live|라이브/i.test(`${c.name} ${c.status} ${c.note}`)) return false;
+    if (q) {
+      const hay = `${c.teacher} ${c.name} ${c.subject} ${c.note}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="empty-state">조건에 맞는 강좌가 없어요. 필터를 풀거나 <b>+ 강좌 직접 추가</b>로 넣어보세요!</div>`;
+    return;
+  }
+
+  let html = "";
+  for (const acad of ACADEMIES) {
+    const list = filtered.filter(c => c.academy === acad.id);
+    if (list.length === 0) continue;
+    html += `
+      <div class="academy-section">
+        <div class="academy-head">
+          <div class="academy-title-wrap">
+            <span class="academy-dot" style="background:${acad.color}"></span>
+            <h2 class="academy-name">${acad.name} (${list.length})</h2>
+          </div>
+          <span class="academy-meta">${acad.meta}</span>
+        </div>
+        <div class="course-grid">
+          ${list.map(c => {
+            const added = ver.blocks.some(b => b.courseId === c.id);
+            const conflicts = added ? [] : findConflictsForCourse(c, ver);
+            const statusCls = c.statusKind === "ok" ? "b-ok" : c.statusKind === "danger" ? "b-danger" : c.statusKind === "warn" ? "b-warn" : "b-info";
+            return `
+              <div class="course-card ${added ? "added" : ""}">
+                <div class="course-top">
+                  <div class="badges">
+                    <span class="badge b-subj">${c.subject}</span>
+                    <span class="badge ${statusCls}">${c.status}</span>
+                  </div>
+                  ${c.custom ? `<button class="btn btn-danger btn-sm" onclick="removeCustomCourse('${c.id}')">삭제</button>` : ""}
+                </div>
+                <div>
+                  <h3 class="course-title">${c.teacher} · ${c.name}</h3>
+                </div>
+                <div>
+                  <span class="course-time">${DAYS[c.day]} ${c.start}~${c.end} · ${c.open}</span>
+                </div>
+                <p class="course-desc">${c.note || ""}</p>
+                <div class="course-foot">
+                  <span class="conflict-tag">${conflicts.length > 0 ? `⚠️ '${conflicts[0].title}'과 겹침` : (added ? "✅ 시간표에 담김" : "")}</span>
+                  <button class="btn ${added ? "btn-soft" : "btn-primary"} btn-sm" onclick="toggleCourseInVer('${c.id}')">
+                    ${added ? "담김 ✓ (빼기)" : "+ 시간표에 담기"}
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  }
+  container.innerHTML = html;
+}
+
+function toggleCourseInVer(courseId) {
+  const ver = getActiveVer();
+  const idx = ver.blocks.findIndex(b => b.courseId === courseId);
+  const course = allCourses().find(c => c.id === courseId);
+  if (!course) return;
+  if (idx >= 0) {
+    ver.blocks.splice(idx, 1);
+    saveVersions();
+    renderCatalog();
+    showToast(`${course.teacher} 수업을 '${ver.name}'에서 뺐어요`);
+  } else {
+    const conflicts = findConflictsForCourse(course, ver);
+    ver.blocks.push(courseToBlock(course));
+    saveVersions();
+    renderCatalog();
+    if (conflicts.length > 0) {
+      showToast(`담았어요! 단, '${conflicts[0].title}'과 시간이 겹쳐요`);
+    } else {
+      showToast(`${course.teacher} 수업을 '${ver.name}'에 담았어요!`);
+    }
+  }
+}
+
+function removeCustomCourse(courseId) {
+  customCourses = customCourses.filter(c => c.id !== courseId);
+  localStorage.setItem(LS_CUSTOM_COURSES, JSON.stringify(customCourses));
+  versions.forEach(v => { v.blocks = v.blocks.filter(b => b.courseId !== courseId); });
+  saveVersions();
+  renderCatalog();
+  showToast("직접 추가한 강좌를 삭제했어요");
+}
+
+/* PLANNER RENDER */
+function setDayRange(r, btn) {
+  dayRange = r;
+  document.querySelectorAll("#dayRangeSeg button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  renderPlanner();
+}
+
+function renderPlanner() {
+  renderStats();
+  const ver = getActiveVer();
+
+  // Version tabs
+  const verTabs = document.getElementById("versionTabs");
+  verTabs.innerHTML = versions.map(v => `
+    <button class="ver-pill ${v.id === ver.id ? "active" : ""}" onclick="selectVersion('${v.id}')">${v.name} (${v.blocks.length})</button>
+  `).join("");
+
+  // Detect conflicts inside active version
+  const conflictSet = new Set();
+  const conflictMsgs = [];
+  for (let i = 0; i < ver.blocks.length; i++) {
+    for (let j = i + 1; j < ver.blocks.length; j++) {
+      const a = ver.blocks[i], b = ver.blocks[j];
+      if (a.day === b.day && toMin(a.start) < toMin(b.end) && toMin(a.end) > toMin(b.start)) {
+        conflictSet.add(a.id);
+        conflictSet.add(b.id);
+        conflictMsgs.push(`${DAYS[a.day]}요일: ${a.title} ↔ ${b.title}`);
+      }
+    }
+  }
+  const cBanner = document.getElementById("conflictBanner");
+  if (conflictMsgs.length > 0) {
+    cBanner.classList.remove("hidden");
+    cBanner.innerHTML = `<div>⚠️ <strong>시간이 겹치는 수업이 있어요:</strong> ${conflictMsgs.join(" / ")}</div>`;
+  } else {
+    cBanner.classList.add("hidden");
+  }
+
+  // Timetable grid (07:00 ~ 24:00, 34 slots of 30 min)
+  const dayIndices = dayRange === "weekday" ? [0,1,2,3,4] : dayRange === "weekend" ? [5,6] : [0,1,2,3,4,5,6];
+  const START_MIN = 7 * 60;
+  const END_MIN = 24 * 60;
+  const SLOTS = (END_MIN - START_MIN) / 30;
+
+  let thead = `<thead><tr><th>시간</th>${dayIndices.map(d => `<th>${DAYS[d]}</th>`).join("")}</tr></thead>`;
+  const skip = {};
+  let tbody = "<tbody>";
+
+  for (let s = 0; s < SLOTS; s++) {
+    const m = START_MIN + s * 30;
+    const isHour = m % 60 === 0;
+    const tStr = minToStr(m);
+    tbody += `<tr class="${isHour ? "hour-top" : "half-row"}">`;
+    tbody += `<td class="time-cell">${isHour ? tStr : ""}</td>`;
+
+    for (const d of dayIndices) {
+      const cellKey = `${d}_${s}`;
+      if (skip[cellKey]) continue;
+
+      // Find block starting at this slot
+      const starting = ver.blocks.filter(b => b.day === d && Math.floor((toMin(b.start) - START_MIN) / 30) === s);
+      if (starting.length > 0) {
+        const blk = starting[0];
+        const span = Math.max(1, Math.round((toMin(blk.end) - toMin(blk.start)) / 30));
+        for (let k = 1; k < span && s + k < SLOTS; k++) skip[`${d}_${s + k}`] = true;
+        const pal = PALETTE.find(p => p.id === blk.color) || PALETTE[0];
+        const isConf = conflictSet.has(blk.id);
+        tbody += `<td rowspan="${span}" style="padding:1px;">
+          <div class="block-card ${isConf ? "block-conflict" : ""}" style="background:${pal.bg}; color:${pal.fg}; border-left-color:${pal.border};" onclick="openSlotModal('${blk.id}')">
+            <div class="block-title">${blk.title}${starting.length > 1 ? ` (+${starting.length - 1})` : ""}</div>
+            ${span >= 2 ? `<div class="block-sub">${blk.start}~${blk.end}</div>` : ""}
+            ${span >= 3 && blk.sub ? `<div class="block-sub">${blk.sub}</div>` : ""}
+          </div>
+        </td>`;
+      } else {
+        tbody += `<td class="slot-cell" onclick="openNewAt(${d}, '${tStr}')"></td>`;
+      }
+    }
+    tbody += "</tr>";
+  }
+  tbody += "</tbody>";
+  document.getElementById("timetable").innerHTML = thead + tbody;
+
+  // Summary bars
+  let acadMin = 0, selfMin = 0;
+  const byTitle = {};
+  for (const b of ver.blocks) {
+    const dur = Math.max(0, toMin(b.end) - toMin(b.start));
+    if (b.isAcademy) acadMin += dur; else selfMin += dur;
+    byTitle[b.title] = (byTitle[b.title] || 0) + dur;
+  }
+  const sumEl = document.getElementById("subjectSummary");
+  const rows = [
+    `<div class="subj-bar-row"><span>🏫 학원 수업 합계</span><strong>${(acadMin/60).toFixed(1).replace(/\.0$/,"")}시간</strong></div>`,
+    `<div class="subj-bar-row"><span>✍️ 자습 · 개인 일정</span><strong>${(selfMin/60).toFixed(1).replace(/\.0$/,"")}시간</strong></div>`,
+    ...Object.entries(byTitle).map(([k, v]) => `<div class="subj-bar-row"><span>${k}</span><strong>${(v/60).toFixed(1).replace(/\.0$/,"")}h</strong></div>`)
+  ];
+  sumEl.innerHTML = rows.join("");
+
+  // Enrolled list
+  const enrEl = document.getElementById("enrolledList");
+  const acadBlocks = ver.blocks.filter(b => b.isAcademy);
+  if (acadBlocks.length === 0) {
+    enrEl.innerHTML = `<div style="color:var(--text-2); font-size:12.5px;">아직 담긴 학원 강좌가 없어요. <b>학원 시간표 모아보기</b>에서 추가해 보세요!</div>`;
+  } else {
+    enrEl.innerHTML = acadBlocks.map(b => `
+      <div class="enrolled-item">
+        <div>
+          <div style="font-weight:800; font-size:13px;">${b.title}</div>
+          <div style="font-size:11.5px; color:var(--text-2);">${DAYS[b.day]} ${b.start}~${b.end} · ${b.sub}</div>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="removeBlockById('${b.id}')">빼기</button>
+      </div>
+    `).join("");
+  }
+}
+
+function selectVersion(id) {
+  activeVerId = id;
+  saveVersions();
+  renderPlanner();
+}
+
+function removeBlockById(id) {
+  const ver = getActiveVer();
+  ver.blocks = ver.blocks.filter(b => b.id !== id);
+  saveVersions();
+  renderPlanner();
+  showToast("시간표에서 뺐어요");
+}
+
+function duplicateVersion() {
+  const cur = getActiveVer();
+  const copy = {
+    id: "ver_" + Date.now().toString(36),
+    name: cur.name + " 복사본",
+    blocks: cur.blocks.map(b => ({ ...b, id: "blk_" + Math.random().toString(36).slice(2, 8) }))
+  };
+  versions.push(copy);
+  activeVerId = copy.id;
+  saveVersions();
+  renderPlanner();
+  showToast("현재 시간표를 복제했어요");
+}
+
+let verModalMode = "new";
+function openVerModal(mode) {
+  verModalMode = mode;
+  document.getElementById("verModalTitle").textContent = mode === "new" ? "새 시간표 버전 만들기" : "버전 이름 바꾸기";
+  document.getElementById("verNameInput").value = mode === "rename" ? getActiveVer().name : "";
+  document.getElementById("verModal").classList.add("open");
+}
+function confirmVerModal() {
+  const name = document.getElementById("verNameInput").value.trim();
+  if (!name) return;
+  if (verModalMode === "new") {
+    const nv = { id: "ver_" + Date.now().toString(36), name, blocks: [] };
+    versions.push(nv);
+    activeVerId = nv.id;
+  } else {
+    getActiveVer().name = name;
+  }
+  saveVersions();
+  closeModal("verModal");
+  renderPlanner();
+}
+function deleteVersion() {
+  if (versions.length <= 1) {
+    showToast("최소 1개 버전은 남겨야 해요");
+    return;
+  }
+  versions = versions.filter(v => v.id !== activeVerId);
+  activeVerId = versions[0].id;
+  saveVersions();
+  renderPlanner();
+  showToast("버전을 삭제했어요");
+}
+
+/* SLOT MODAL */
+let selectedDays = [0];
+let selectedColor = "emerald";
+
+function populateTimeSelects() {
+  const opts = [];
+  for (let m = 7 * 60; m <= 24 * 60; m += 30) {
+    const s = minToStr(m);
+    opts.push(`<option value="${s}">${s}</option>`);
+  }
+  ["slotStart", "slotEnd", "cStart", "cEnd"].forEach(id => {
+    document.getElementById(id).innerHTML = opts.join("");
+  });
+}
+
+function renderSlotControls() {
+  document.getElementById("slotDayChecks").innerHTML = DAYS.map((d, i) => `
+    <button type="button" class="day-btn ${selectedDays.includes(i) ? "active" : ""}" onclick="toggleSlotDay(${i})">${d}</button>
+  `).join("");
+  document.getElementById("slotPalette").innerHTML = PALETTE.map(p => `
+    <span class="swatch ${selectedColor === p.id ? "active" : ""}" style="background:${p.bg}; border-color:${selectedColor === p.id ? p.border : "transparent"};" onclick="pickColor('${p.id}')"></span>
+  `).join("");
+}
+
+function toggleSlotDay(d) {
+  const editId = document.getElementById("slotEditId").value;
+  if (editId) { selectedDays = [d]; }
+  else {
+    if (selectedDays.includes(d)) {
+      if (selectedDays.length > 1) selectedDays = selectedDays.filter(x => x !== d);
+    } else selectedDays.push(d);
+  }
+  renderSlotControls();
+}
+function pickColor(id) {
+  selectedColor = id;
+  renderSlotControls();
+}
+
+function openNewAt(day, startStr) {
+  document.getElementById("slotEditId").value = "";
+  document.getElementById("slotModalTitle").textContent = "새 일정 · 자습 추가";
+  document.getElementById("slotTitle").value = "";
+  document.getElementById("slotSub").value = "";
+  selectedDays = [day];
+  selectedColor = "emerald";
+  document.getElementById("slotStart").value = startStr;
+  const endMin = Math.min(24 * 60, toMin(startStr) + 90);
+  document.getElementById("slotEnd").value = minToStr(endMin);
+  document.getElementById("slotDeleteBtn").classList.add("hidden");
+  renderSlotControls();
+  document.getElementById("slotModal").classList.add("open");
+}
+
+function openSlotModal(editId) {
+  if (!editId) { openNewAt(0, "14:00"); return; }
+  const ver = getActiveVer();
+  const blk = ver.blocks.find(b => b.id === editId);
+  if (!blk) return;
+  document.getElementById("slotEditId").value = blk.id;
+  document.getElementById("slotModalTitle").textContent = "일정 수정";
+  document.getElementById("slotTitle").value = blk.title;
+  document.getElementById("slotSub").value = blk.sub || "";
+  selectedDays = [blk.day];
+  selectedColor = blk.color || "blue";
+  document.getElementById("slotStart").value = blk.start;
+  document.getElementById("slotEnd").value = blk.end;
+  document.getElementById("slotDeleteBtn").classList.remove("hidden");
+  renderSlotControls();
+  document.getElementById("slotModal").classList.add("open");
+}
+
+function saveSlotBlock() {
+  const title = document.getElementById("slotTitle").value.trim();
+  const sub = document.getElementById("slotSub").value.trim();
+  const start = document.getElementById("slotStart").value;
+  const end = document.getElementById("slotEnd").value;
+  if (!title) { showToast("과목이나 활동명을 입력해 주세요"); return; }
+  if (toMin(end) <= toMin(start)) { showToast("종료 시각이 시작 시각보다 늦어야 해요"); return; }
+
+  const ver = getActiveVer();
+  const editId = document.getElementById("slotEditId").value;
+  if (editId) {
+    const blk = ver.blocks.find(b => b.id === editId);
+    if (blk) {
+      blk.title = title; blk.sub = sub; blk.day = selectedDays[0];
+      blk.start = start; blk.end = end; blk.color = selectedColor;
+    }
+  } else {
+    for (const d of selectedDays) {
+      ver.blocks.push({
+        id: "blk_" + Date.now().toString(36) + "_" + d,
+        title, sub, day: d, start, end, color: selectedColor, isAcademy: false
+      });
+    }
+  }
+  saveVersions();
+  closeModal("slotModal");
+  renderPlanner();
+  showToast("저장했어요");
+}
+
+function deleteSlotBlock() {
+  const editId = document.getElementById("slotEditId").value;
+  if (!editId) return;
+  const ver = getActiveVer();
+  ver.blocks = ver.blocks.filter(b => b.id !== editId);
+  saveVersions();
+  closeModal("slotModal");
+  renderPlanner();
+  showToast("일정을 삭제했어요");
+}
+
+/* CUSTOM COURSE MODAL */
+function openCourseModal() {
+  document.getElementById("cTeacher").value = "";
+  document.getElementById("cName").value = "";
+  document.getElementById("cStatus").value = "접수중";
+  document.getElementById("cOpen").value = "1월 개강";
+  document.getElementById("cNote").value = "";
+  document.getElementById("cStart").value = "18:30";
+  document.getElementById("cEnd").value = "22:00";
+  document.getElementById("courseModal").classList.add("open");
+}
+
+function saveCustomCourse() {
+  const teacher = document.getElementById("cTeacher").value.trim();
+  const name = document.getElementById("cName").value.trim();
+  const start = document.getElementById("cStart").value;
+  const end = document.getElementById("cEnd").value;
+  if (!teacher || !name) { showToast("선생님 성함과 강좌명을 입력해 주세요"); return; }
+  if (toMin(end) <= toMin(start)) { showToast("종료 시각이 시작 시각보다 늦어야 해요"); return; }
+
+  const nc = {
+    id: "custom_" + Date.now().toString(36),
+    academy: document.getElementById("cAcademy").value,
+    subject: document.getElementById("cSubject").value,
+    teacher,
+    name,
+    day: Number(document.getElementById("cDay").value),
+    start,
+    end,
+    open: document.getElementById("cOpen").value.trim() || "개강일 미정",
+    status: document.getElementById("cStatus").value.trim() || "확인 필요",
+    statusKind: "info",
+    note: document.getElementById("cNote").value.trim(),
+    custom: true
+  };
+  customCourses.push(nc);
+  localStorage.setItem(LS_CUSTOM_COURSES, JSON.stringify(customCourses));
+  closeModal("courseModal");
+  renderCatalog();
+  showToast(`${teacher} 선생님 강좌를 추가했어요!`);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+populateTimeSelects();
+renderFilterChips();
+renderCatalog();
+</script>
+</body>
+</html>
